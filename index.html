@@ -1,0 +1,2315 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Методичка 1С:Предприятие 8.3 — Вопросы и решения (ИСП24)</title>
+    <!-- Подключение шрифтов Inter и JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        onec: {
+                            yellow: '#FFCC00',
+                            amber: '#F59E0B',
+                            red: '#D92D20',
+                            taxi: '#FFFBEB',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Пользовательская полоса прокрутки для оглавления и блоков кода */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.65);
+        }
+
+        /* Подсветка синтаксиса 1С (в стиле Конфигуратора 1С:Предприятие 8.3) */
+        .bsl-kw { color: #dc2626; font-weight: 600; }
+        .dark .bsl-kw { color: #f87171; font-weight: 600; }
+
+        .bsl-dir { color: #b45309; font-weight: 600; }
+        .dark .bsl-dir { color: #fbbf24; font-weight: 600; }
+
+        .bsl-str { color: #1d4ed8; }
+        .dark .bsl-str { color: #93c5fd; }
+
+        .bsl-qkw { color: #0369a1; font-weight: 700; }
+        .dark .bsl-qkw { color: #38bdf8; font-weight: 700; }
+
+        .bsl-qparam { color: #7c3aed; font-weight: 600; }
+        .dark .bsl-qparam { color: #c084fc; font-weight: 600; }
+
+        .bsl-com { color: #15803d; font-style: italic; }
+        .dark .bsl-com { color: #4ade80; font-style: italic; }
+
+        .bsl-num { color: #0f766e; font-weight: 500; }
+        .dark .bsl-num { color: #2dd4bf; font-weight: 500; }
+
+        /* Плавная анимация подсветки карточки при переходе из оглавления */
+        @keyframes pulseHighlight {
+            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+            70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+        .card-highlight {
+            animation: pulseHighlight 1.4s ease-out;
+            border-color: #f59e0b !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-amber-200 selection:text-slate-900 dark:selection:bg-amber-500/30 dark:selection:text-amber-200">
+
+    <!-- Всплывающее Toast-уведомление (замена alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Мобильная шторка оглавления -->
+    <div id="mobileDrawerOverlay" onclick="toggleMobileDrawer(false)" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden lg:hidden transition-opacity"></div>
+    <aside id="mobileDrawer" class="fixed top-0 left-0 bottom-0 w-80 max-w-[85vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-50 transform -translate-x-full transition-transform duration-300 lg:hidden flex flex-col">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-sm shadow-xs">1С</span>
+                <span class="font-bold text-slate-900 dark:text-white text-sm">Оглавление (40)</span>
+            </div>
+            <button onclick="toggleMobileDrawer(false)" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Закрыть меню">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div id="mobileTocContent" class="flex-1 overflow-y-auto p-3 space-y-4"></div>
+    </aside>
+
+    <!-- Верхняя закреплённая навигационная панель -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-3">
+                <!-- Левая часть: кнопка меню (моб.) + логотип -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleMobileDrawer(true)" class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="Открыть оглавление">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+                    </button>
+                    <a href="#top" class="flex items-center gap-3 min-w-0 group">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 text-slate-950 font-extrabold text-base flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform shrink-0">
+                            1С
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate">Методичка 1С:Предприятие 8.3</span>
+                                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">ИСП24</span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block">Вопросы, конфигуратор, BSL и интерактивные макеты</p>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Правая часть: Прогресс + Режим самопроверки + Тема -->
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <!-- Счётчик прогресса изучения -->
+                    <div class="hidden md:flex flex-col items-end mr-1">
+                        <div class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                            <span>Изучено <strong id="headerProgressText" class="text-slate-900 dark:text-white">0 из 40</strong></span>
+                            <span id="headerProgressPct" class="text-emerald-600 dark:text-emerald-400 font-semibold">0%</span>
+                        </div>
+                        <div class="w-36 h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mt-1">
+                            <div id="headerProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Переключатель «Режим самопроверки» -->
+                    <button id="selfCheckBtn" onclick="toggleSelfCheckMode()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700" title="Свернуть все решения, чтобы проверить себя">
+                        <svg id="selfCheckIcon" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                        <span class="hidden sm:inline">Режим самопроверки</span>
+                        <span class="sm:hidden">Проверка</span>
+                        <span id="selfCheckBadge" class="px-1.5 py-0.5 text-[10px] rounded-md bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">ВЫКЛ</span>
+                    </button>
+
+                    <!-- Переключатель темы -->
+                    <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer" aria-label="Сменить тему" title="Светлая / Тёмная тема">
+                        <!-- Иконка Солнца (для тёмной темы) -->
+                        <svg class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                        <!-- Иконка Луны (для светлой темы) -->
+                        <svg class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контейнер страницы -->
+    <div id="top" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div class="flex flex-col lg:flex-row gap-8 items-start">
+
+            <!-- Боковое оглавление (Desktop) -->
+            <aside class="hidden lg:flex flex-col w-72 xl:w-80 shrink-0 sticky top-22 max-h-[calc(100vh-6.5rem)] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Оглавление методички</h2>
+                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300" id="sidebarStatText">0 / 40</span>
+                    </div>
+                    <!-- Быстрый переход по разделам -->
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="jumpToSection('section-practice')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-100/80 hover:bg-amber-200/80 text-amber-900 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 transition-colors text-center cursor-pointer">
+                            Практика (1–17)
+                        </button>
+                        <button onclick="jumpToSection('section-theory')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-100/80 hover:bg-indigo-200/80 text-indigo-900 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 transition-colors text-center cursor-pointer">
+                            Теория (18–40)
+                        </button>
+                    </div>
+                </div>
+                <div id="desktopTocContent" class="flex-1 overflow-y-auto p-3 space-y-4 text-sm"></div>
+            </aside>
+
+            <!-- Основная колонка контента -->
+            <main class="flex-1 min-w-0 w-full space-y-6">
+
+                <!-- Приветственный информационный блок + Мобильный прогресс -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="space-y-1.5">
+                            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-amber-100/80 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-semibold">
+                                <span>🎓 Подготовка к зачёту / экзамену • Группа ИСП24</span>
+                            </div>
+                            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                                Методичка 1С:Предприятие 8.3 — Вопросы и решения
+                            </h1>
+                            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                                Полный разбор 17 практических задач по конфигурированию и программированию (BSL, запросы, СКД, права) и 23 теоретических вопросов с интерактивными мини-макетами интерфейса 1С:Такси.
+                            </p>
+                        </div>
+
+                        <!-- Блок статистики и сброса прогресса -->
+                        <div class="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shrink-0">
+                            <div class="flex items-center gap-3">
+                                <div class="text-left md:text-right">
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">Ваш прогресс</div>
+                                    <div id="heroProgressText" class="text-base font-bold text-slate-900 dark:text-white">Изучено 0 из 40</div>
+                                </div>
+                                <div class="w-11 h-11 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center border border-emerald-200 dark:border-emerald-500/30" id="heroProgressCircle">
+                                    0%
+                                </div>
+                            </div>
+                            <div id="resetProgressWrap" class="flex items-center gap-1.5">
+                                <button onclick="promptResetProgress()" class="text-xs text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 underline underline-offset-2 transition-colors cursor-pointer">
+                                    Сбросить прогресс
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Уведомление об активном режиме самопроверки -->
+                    <div id="selfCheckBanner" class="hidden mt-4 p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/80 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 text-xs sm:text-sm text-indigo-900 dark:text-indigo-200">
+                            <span class="text-lg">🧠</span>
+                            <span><strong>Режим самопроверки включён:</strong> ответы и код скрыты. Сформулируйте решение в уме, затем нажмите <em>«Показать решение»</em> на нужной карточке.</span>
+                        </div>
+                        <button onclick="toggleSelfCheckMode()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 cursor-pointer">
+                            Показать все
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Панель живого поиска и фильтров -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-3">
+                    <!-- Строка поиска -->
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </div>
+                        <input id="searchInput" type="text" oninput="handleSearchInput()" placeholder="Живой поиск по вопросам, тегам, объектам или коду 1С (например: ОбработкаПроведения, СрезПоследних, СКД, Регистр)..." class="w-full pl-11 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all">
+                        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" title="Очистить поиск">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <!-- Кнопки фильтрации -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2" id="filterButtons">
+                            <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-slate-900 text-white dark:bg-amber-400 dark:text-slate-950 shadow-xs">
+                                Все задания <span class="ml-1 opacity-80">(40)</span>
+                            </button>
+                            <button onclick="setFilter('practice')" data-filter="practice" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                                Практика 1С (1–17)
+                            </button>
+                            <button onclick="setFilter('theory')" data-filter="theory" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                                Теория и мини-задачи (18–40)
+                            </button>
+                            <button onclick="setFilter('bookmarks')" data-filter="bookmarks" class="filter-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                                <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                <span>Повторить</span>
+                                <span id="bookmarkCountBadge" class="px-1.5 py-0.2 rounded-md text-xs bg-amber-200/80 text-amber-900 dark:bg-amber-500/25 dark:text-amber-300">0</span>
+                            </button>
+                        </div>
+
+                        <div id="searchResultCounter" class="text-xs text-slate-500 dark:text-slate-400">
+                            Показано: <strong class="text-slate-700 dark:text-slate-200">40</strong> из 40
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Контейнер для карточек вопросов и заданий -->
+                <div id="cardsContainer" class="space-y-6"></div>
+
+                <!-- Сообщение при пустом результате поиска/фильтрации -->
+                <div id="emptyState" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
+                    <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto text-2xl">
+                        🔍
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Ничего не найдено</h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                        По вашему запросу или выбранному фильтру нет подходящих вопросов. Попробуйте изменить запрос или сбросить фильтры.
+                    </p>
+                    <button onclick="resetAllFilters()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-semibold text-sm transition-colors cursor-pointer">
+                        Сбросить поиск и фильтры
+                    </button>
+                </div>
+
+                <!-- Подвал методички -->
+                <footer class="pt-6 pb-10 text-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800">
+                    <p>Интерактивная методичка по дисциплине «1С:Предприятие 8.3» • Специальность ИСП24</p>
+                    <p class="mt-1">Прогресс изучения и закладки сохраняются автоматически в браузере (localStorage).</p>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <!-- Кнопка «Наверх» -->
+    <button id="backToTopBtn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="fixed bottom-5 left-5 z-30 p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-lg opacity-0 pointer-events-none transition-all duration-200 hover:bg-amber-400 hover:text-slate-950 hover:border-amber-400 cursor-pointer" title="Наверх">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+    </button>
+
+    <script>
+        // =========================================================================
+        // 1. БАЗА ДАННЫХ МЕТОДИЧКИ (ВСЕ 17 ПРАКТИЧЕСКИХ ЗАДАНИЙ И ВСЕ 23 ТЕОРЕТИЧЕСКИХ ВОПРОСА)
+        // =========================================================================
+        const STUDY_ITEMS = [
+            // --- РАЗДЕЛ 1: ПРАКТИЧЕСКИЕ ЗАДАНИЯ (1–17) ---
+            {
+                id: 1,
+                section: 'practice',
+                badge: 'Задание 1',
+                shortTitle: 'Запрет проведения «Продажа товара» без товара',
+                question: 'В документе «Продажа товара» установить запрет на проведение документа, если не выбран продаваемый товар.',
+                tags: ['Документ', 'ОбработкаПроведения', 'Проверка заполнения', 'Отказ', 'ПродажаТовара'],
+                steps: [
+                    '<strong>Способ 1 (без кода — свойство реквизита):</strong> Открыть Документ <code>«ПродажаТовара»</code> → вкладка <code>«Данные»</code> → выделить реквизит <code>«Товар»</code> (или колонку ТЧ) → установить свойство <code>«Проверка заполнения» = «Выдавать ошибку»</code>.',
+                    '<strong>Способ 2 (программный — в модуле объекта документа в процедуре <code>ОбработкаПроведения</code>):</strong>'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль объекта документа «ПродажаТовара»',
+                        code: `Процедура ОбработкаПроведения(Отказ, РежимПроведения)
+    // Если реквизит Товар расположен в шапке документа:
+    Если НЕ ЗначениеЗаполнено(Товар) Тогда
+        Сообщение = Новый СообщениеПользователю;
+        Сообщение.Текст = "Не выбран продаваемый товар! Проведение невозможно.";
+        Сообщение.Поле = "Товар";
+        Сообщение.Сообщить();
+        Отказ = Истина;
+        Возврат;
+    КонецЕсли;
+
+    // Если товары указаны в табличной части Товары:
+    Если Товары.Количество() = 0 Тогда
+        Сообщить("Не заполнена табличная часть товаров!");
+        Отказ = Истина;
+        Возврат;
+    КонецЕсли;
+    Для Каждого СтрокаТЧ Из Товары Цикл
+        Если НЕ ЗначениеЗаполнено(СтрокаТЧ.Товар) Тогда
+            Сообщить("В строке № " + СтрокаТЧ.НомерСтроки + " не выбран товар!");
+            Отказ = Истина;
+        КонецЕсли;
+    КонецЦикла;
+КонецПроцедуры`
+                    }
+                ]
+            },
+            {
+                id: 2,
+                section: 'practice',
+                badge: 'Задание 2',
+                shortTitle: 'Автозаполнение Даты рождения и Пола + свёртываемая группа',
+                question: 'В документе «Тест» Дату рождения и Пол нужно заполнять автоматически. Группа должна быть свёртываемой.',
+                tags: ['Форма документа', 'Свертываемая группа', 'Автозаполнение', 'НаКлиенте', 'НаСервере'],
+                steps: [
+                    '<strong>Настройка свёртываемой группы:</strong> В редакторе формы документа <code>«Тест»</code> выделить группу элементов (Обычная группа) → открыть Палитру свойств → установить свойство <code>«Поведение» = «Свертываемая»</code>.',
+                    '<strong>Программное автозаполнение в модуле формы документа «Тест» при изменении поля «Сотрудник»:</strong>'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль формы документа «Тест»',
+                        code: `&НаКлиенте
+Процедура СотрудникПриИзменении(Элемент)
+    ЗаполнитьДанныеСотрудникаНаСервере();
+КонецПроцедуры
+
+&НаСервере
+Процедура ЗаполнитьДанныеСотрудникаНаСервере()
+    Если ЗначениеЗаполнено(Объект.Сотрудник) Тогда
+        Объект.ДатаРождения = Объект.Сотрудник.ДатаРождения;
+        Объект.Пол = Объект.Сотрудник.Пол;
+    КонецЕсли;
+КонецПроцедуры`
+                    }
+                ],
+                mockupType: 'task2'
+            },
+            {
+                id: 3,
+                section: 'practice',
+                badge: 'Задание 3',
+                shortTitle: 'Автозаполнение Адреса и Телефона со статусом «Всплывающие»',
+                question: 'В документе «Тест» написать модуль для автоматического заполнения Адреса и Телефона. Данные должны иметь статус «Всплывающие».',
+                tags: ['Всплывающая подсказка', 'Запрос', 'Справочник.Сотрудники', 'Модуль формы'],
+                steps: [
+                    '<strong>Настройка статуса «Всплывающие»:</strong> В свойствах элементов формы <code>«Адрес»</code> и <code>«Телефон»</code> установить свойство <code>«Отображение подсказки» = «Всплывающая»</code> (и при необходимости <code>«ТолькоПросмотр» = «Истина»</code>).',
+                    '<strong>Код в модуле формы документа «Тест»:</strong>'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль формы документа «Тест»',
+                        code: `&НаКлиенте
+Процедура СотрудникПриИзменении(Элемент)
+    ЗаполнитьКонтактыНаСервере();
+КонецПроцедуры
+
+&НаСервере
+Процедура ЗаполнитьКонтактыНаСервере()
+    Запрос = Новый Запрос;
+    Запрос.Текст = 
+        "ВЫБРАТЬ
+        |   Сотрудники.Адрес КАК Адрес,
+        |   Сотрудники.Телефон КАК Телефон
+        |ИЗ
+        |   Справочник.Сотрудники КАК Сотрудники
+        |ГДЕ
+        |   Сотрудники.Ссылка = &Сотрудник";
+    Запрос.УстановитьПараметр("Сотрудник", Объект.Сотрудник);
+    Выборка = Запрос.Выполнить().Выбрать();
+    Если Выборка.Следующий() Тогда
+        Объект.Адрес = Выборка.Адрес;
+        Объект.Телефон = Выборка.Телефон;
+    КонецЕсли;
+КонецПроцедуры`
+                    }
+                ],
+                mockupType: 'task3'
+            },
+            {
+                id: 4,
+                section: 'practice',
+                badge: 'Задание 4',
+                shortTitle: 'Выбор товаров в наличии по кнопке без дублирования',
+                question: 'Добавить в документ «Тест» возможность выбирать все имеющиеся в наличии товары, путём нажатия на кнопку. Исключить возможность дублирования строк.',
+                tags: ['Команда формы', 'РегистрНакопления.Остатки', 'Найти()', 'Табличная часть'],
+                steps: [
+                    'Создать команду формы <code>«ЗаполнитьТоварамиВНаличии»</code> и перетащить её в командную панель табличной части <code>«Товары»</code>.',
+                    'В серверном обработчике запросить остатки из регистра накопления и проверять дублирование методом <code>Найти()</code>:'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль формы документа «Тест»',
+                        code: `&НаКлиенте
+Процедура ЗаполнитьТоварамиВНаличии(Команда)
+    ЗаполнитьТоварамиВНаличииНаСервере();
+КонецПроцедуры
+
+&НаСервере
+Процедура ЗаполнитьТоварамиВНаличииНаСервере()
+    Запрос = Новый Запрос;
+    Запрос.Текст = 
+        "ВЫБРАТЬ
+        |   ОстаткиТоваровОстатки.Номенклатура КАК Товар,
+        |   ОстаткиТоваровОстатки.КоличествоОстаток КАК Количество
+        |ИЗ
+        |   РегистрНакопления.ОстаткиТоваров.Остатки(, КоличествоОстаток > 0) КАК ОстаткиТоваровОстатки";
+    
+    Выборка = Запрос.Выполнить().Выбрать();
+    Пока Выборка.Следующий() Цикл
+        // Проверка на дублирование строк в табличной части
+        Если Объект.Товары.Найти(Выборка.Товар, "Товар") = Неопределено Тогда
+            НоваяСтрока = Объект.Товары.Добавить();
+            НоваяСтрока.Товар = Выборка.Товар;
+            НоваяСтрока.Количество = Выборка.Количество;
+        КонецЕсли;
+    КонецЦикла;
+КонецПроцедуры`
+                    }
+                ]
+            },
+            {
+                id: 5,
+                section: 'practice',
+                badge: 'Задание 5',
+                shortTitle: 'Заполнение таблицы «Работники» отбором по Подразделению',
+                question: 'В документе «Тест» настроить возможность заполнения таблицы «Работники» при помощи отбора по Подразделению.',
+                tags: ['Отбор по подразделению', 'Запрос', 'Табличная часть', 'Работники'],
+                steps: [
+                    'Добавить реквизит <code>«Подразделение»</code> (тип <code>СправочникСсылка.Подразделения</code>) в шапку документа и команду <code>«ЗаполнитьПоПодразделению»</code>.'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль формы документа «Тест»',
+                        code: `&НаКлиенте
+Процедура ЗаполнитьПоПодразделению(Команда)
+    Если НЕ ЗначениеЗаполнено(Объект.Подразделение) Тогда
+        Сообщить("Выберите подразделение!");
+        Возврат;
+    КонецЕсли;
+    ЗаполнитьПоПодразделениюНаСервере();
+КонецПроцедуры
+
+&НаСервере
+Процедура ЗаполнитьПоПодразделениюНаСервере()
+    Объект.Работники.Очистить();
+    Запрос = Новый Запрос;
+    Запрос.Текст = 
+        "ВЫБРАТЬ
+        |   Сотрудники.Ссылка КАК Сотрудник,
+        |   Сотрудники.Подразделение КАК Подразделение,
+        |   Сотрудники.Должность КАК Должность
+        |ИЗ
+        |   Справочник.Сотрудники КАК Сотрудники
+        |ГДЕ
+        |   Сотрудники.Подразделение = &Подразделение
+        |   И НЕ Сотрудники.ПометкаУдаления";
+    Запрос.УстановитьПараметр("Подразделение", Объект.Подразделение);
+    Выборка = Запрос.Выполнить().Выбрать();
+    Пока Выборка.Следующий() Цикл
+        СтрокаТЧ = Объект.Работники.Добавить();
+        СтрокаТЧ.Сотрудник = Выборка.Сотрудник;
+        СтрокаТЧ.Подразделение = Выборка.Подразделение;
+        СтрокаТЧ.Должность = Выборка.Должность;
+    КонецЦикла;
+КонецПроцедуры`
+                    }
+                ]
+            },
+            {
+                id: 6,
+                section: 'practice',
+                badge: 'Задание 6',
+                shortTitle: 'Автозаполнение в ТЧ «Работники» + голубой фон для «АдминистрацияБП»',
+                question: 'Настроить автоматическое заполнение Подразделения и Должности при выборе сотрудника в табличной части «Работники» документа «Тест». Настроить отображение в виде выделения голубым фоном сотрудника, который относится к подразделению «АдминистрацияБП».',
+                tags: ['Условное оформление', 'АдминистрацияБП', 'ТекущиеДанные', 'НаСервереБезКонтекста'],
+                steps: [
+                    '<strong>Автозаполнение при изменении колонки «Сотрудник» в ТЧ «Работники»:</strong>'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль формы документа «Тест»',
+                        code: `&НаКлиенте
+Процедура РаботникиСотрудникПриИзменении(Элемент)
+    ТекущаяСтрока = Элементы.Работники.ТекущиеДанные;
+    Если ТекущаяСтрока = Неопределено Тогда
+        Возврат;
+    КонецЕсли;
+    Данные = ПолучитьДанныеСотрудника(ТекущаяСтрока.Сотрудник);
+    ТекущаяСтрока.Подразделение = Данные.Подразделение;
+    ТекущаяСтрока.Должность = Данные.Должность;
+КонецПроцедуры
+
+&НаСервереБезКонтекста
+Функция ПолучитьДанныеСотрудника(Сотрудник)
+    Структура = Новый Структура("Подразделение, Должность");
+    Если ЗначениеЗаполнено(Сотрудник) Тогда
+        Структура.Подразделение = Сотрудник.Подразделение;
+        Структура.Должность = Сотрудник.Должность;
+    КонецЕсли;
+    Возврат Структура;
+КонецФункции`
+                    }
+                ],
+                afterSteps: [
+                    '<strong>Настройка выделения голубым фоном (Условное оформление формы):</strong>',
+                    '1. В редакторе формы документа <code>«Тест»</code> открыть вкладку <code>«Условное оформление»</code> → добавить новый элемент.',
+                    '2. Оформление: установить <code>«Цвет фона» = Голубой</code>.',
+                    '3. Условие: <code>Объект.Работники.Подразделение</code> Равно <code>АдминистрацияБП</code> (или <code>Объект.Работники.Подразделение.Наименование</code> Равно <code>"АдминистрацияБП"</code>).',
+                    '4. Оформляемые поля: выбрать таблицу <code>Работники</code> (или колонки <code>РаботникиСотрудник</code>, <code>РаботникиПодразделение</code>, <code>РаботникиДолжность</code>).'
+                ],
+                mockupType: 'task6'
+            },
+            {
+                id: 7,
+                section: 'practice',
+                badge: 'Задание 7',
+                shortTitle: 'Печатная форма документа «Тест» по образцу',
+                question: 'Добавить возможность распечатки документа «Тест» в соответствии с представленным образцом.',
+                tags: ['Печать', 'Конструктор печати', 'Макет', 'Модуль менеджера'],
+                steps: [
+                    'Открыть Документ <code>«Тест»</code> → вкладка <code>«Макеты»</code> → нажать <code>«Конструктор печати»</code>.',
+                    'Указать имя команды печати (например, <code>ПечатьТест</code>), нажать <strong>Далее</strong> → выбрать реквизиты шапки и колонки табличной части → <strong>ОК</strong>.',
+                    'В созданном табличном документе (макете) оформить шапку, таблицу, рамки, шрифты и подписи по образцу. Конструктор автоматически сформирует процедуру <code>Печать()</code> в модуле менеджера и команду печати в форме документа.'
+                ]
+            },
+            {
+                id: 8,
+                section: 'practice',
+                badge: 'Задание 8',
+                shortTitle: 'Отчет по остаткам и оборотам / продажам (Образец №1 — СКД)',
+                question: 'Получить отчет по остаткам и оборотам / продажам (Образец №1 — СКД).',
+                tags: ['Отчет', 'СКД', 'ОстаткиИОбороты', 'Ресурсы', 'Группировки'],
+                steps: [
+                    'Создать объект конфигурации <code>«Отчет»</code> → <code>«Открыть схему компоновки данных»</code>.',
+                    'На вкладке <code>«Наборы данных»</code> добавить запрос через Конструктор запроса (выбрать таблицы документов или виртуальную таблицу регистра накопления <code>.ОстаткиИОбороты</code> / <code>.Обороты</code>).',
+                    'На вкладке <code>«Ресурсы»</code> добавить числовые показатели (<code>Количество</code>, <code>Сумма</code>) для подсчета итогов.',
+                    'На вкладке <code>«Настройки»</code> задать группировки строк (например, по Номенклатуре/Контрагентам), перенести нужные поля в <code>«Выбранные поля»</code> и оформить заголовок/итоги как в образце.'
+                ]
+            },
+            {
+                id: 9,
+                section: 'practice',
+                badge: 'Задание 9',
+                shortTitle: 'Отчет СКД с параметрами периода и отборами (Образец №2)',
+                question: 'Получить отчет следующего образца (Образец №2 — СКД с параметрами периода и отборами).',
+                tags: ['СКД', 'Параметры периода', 'НачалоПериода', 'КонецПериода', 'Пользовательские настройки'],
+                steps: [
+                    'В схеме компоновки данных (СКД) настроить запрос с параметрами периода (<code>&НачалоПериода</code>, <code>&КонецПериода</code>).',
+                    'На вкладке <code>«Параметры»</code> снять галочку <code>«Ограничение доступности»</code> у параметров периода и внизу на вкладке <code>«Настройки» → «Параметры»</code> включить их в пользовательские настройки (быстрый доступ в шапке отчета).',
+                    'Настроить структуру группировок, сортировку и условное оформление в соответствии с образцом.'
+                ]
+            },
+            {
+                id: 10,
+                section: 'practice',
+                badge: 'Задание 10',
+                shortTitle: 'Отчет матричного вида / Кросс-таблица / Диаграмма (Образец №3)',
+                question: 'Получить отчет следующего вида (Образец №3 — Кросс-таблица / Диаграмма в СКД).',
+                tags: ['СКД', 'Кросс-таблица', 'Диаграмма', 'Строки и Колонки'],
+                steps: [
+                    'Для отчетов матричного вида в СКД на вкладке <code>«Настройки»</code> добавить элемент структуры <code>«Таблица»</code>, указав группировки по <code>«Строкам»</code> (например, Товары/Сотрудники) и по <code>«Колонкам»</code> (например, Подразделения/Месяцы), а в пересечении вывести Ресурсы.',
+                    'При необходимости вывода графика добавить элемент <code>«Диаграмма»</code> и выбрать тип диаграммы и серии.'
+                ]
+            },
+            {
+                id: 11,
+                section: 'practice',
+                badge: 'Задание 11',
+                shortTitle: 'Управление видимостью страниц флажком «Только Работники»',
+                question: 'Для документа «Тест» настроить отображение страниц: при открытии видны обе вкладки, при установке флажка «Только Работники» скрывается вкладка «Товары» и остается только «Работники», при снятии флажка обе вкладки снова отображаются.',
+                tags: ['Страницы формы', 'Видимость', 'ТекущаяСтраница', 'Флажок'],
+                steps: [
+                    'Создать на форме группу с видом <code>«Страницы»</code> (<code>ГруппаСтраницы</code>), внутри неё две группы с видом <code>«Страница»</code>: <code>СтраницаРаботники</code> и <code>СтраницаТовары</code>.',
+                    'Добавить реквизит <code>ТолькоРаботники</code> (тип Булево) в виде флажка.',
+                    '<strong>Код в модуле формы:</strong>'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль формы документа «Тест»',
+                        code: `&НаСервере
+Процедура ПриСозданииНаСервере(Отказ, СтандартнаяОбработка)
+    НастроитьСтраницы();
+КонецПроцедуры
+
+&НаКлиенте
+Процедура ТолькоРаботникиПриИзменении(Элемент)
+    НастроитьСтраницы();
+КонецПроцедуры
+
+&НаКлиентеНаСервереБезКонтекста
+Процедура НастроитьСтраницы()
+    // В контексте формы:
+    Элементы.СтраницаТовары.Видимость = НЕ Объект.ТолькоРаботники;
+    Если Объект.ТолькоРаботники Тогда
+        Элементы.ГруппаСтраницы.ТекущаяСтраница = Элементы.СтраницаРаботники;
+    КонецЕсли;
+КонецПроцедуры`
+                    }
+                ],
+                mockupType: 'task11'
+            },
+            {
+                id: 12,
+                section: 'practice',
+                badge: 'Задание 12',
+                shortTitle: 'Объект для отображения только торговых документов',
+                question: 'Создать объект, который будет отображать только торговые документы.',
+                tags: ['Журнал документов', 'Графы журнала', 'Регистрируемые документы'],
+                steps: [
+                    'Используется объект конфигурации <strong>«Журнал документов»</strong>.',
+                    'Создать новый Журнал документов (например, <code>ТорговыеДокументы</code>).',
+                    'На вкладке <code>«Данные»</code> в списке <code>«Регистрируемые документы»</code> отметить только торговые документы (например, <code>ПоступлениеТоваров</code>, <code>ПродажаТовара</code>, <code>РеализацияТоваровУслуг</code>).',
+                    'Добавить <code>«Графы журнала»</code> (Контрагент, Сумма, Склад) и привязать их к реквизитам выбранных документов. Включить журнал в нужную подсистему.'
+                ]
+            },
+            {
+                id: 13,
+                section: 'practice',
+                badge: 'Задание 13',
+                shortTitle: 'Отображение остатка товара в нижней панели формы списка «Товары»',
+                question: 'Настроить форму списка справочника «Товары» таким образом, чтобы при выделении определенного товара в нижней области отображалось название и количество этого товара на складе.',
+                tags: ['Форма списка', 'ПриАктивизацииСтроки', 'ОстаткиТоваров', 'ЕСТЬNULL'],
+                steps: [
+                    'В нижней области формы списка создать реквизиты формы <code>ВыбранныйТовар</code> (Строка) и <code>КоличествоНаСкладе</code> (Число) и вывести их в виде надписей.',
+                    'В событии списка <code>ПриАктивизацииСтроки</code> запрашивать остаток из регистра накопления:'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль формы списка справочника «Товары»',
+                        code: `&НаКлиенте
+Процедура СписокПриАктивизацииСтроки(Элемент)
+    ТекущаяСтрока = Элементы.Список.ТекущиеДанные;
+    Если ТекущаяСтрока = Неопределено Тогда
+        ВыбранныйТовар = "";
+        КоличествоНаСкладе = 0;
+        Возврат;
+    КонецЕсли;
+    ВыбранныйТовар = ТекущаяСтрока.Наименование;
+    КоличествоНаСкладе = ПолучитьОстатокТовара(ТекущаяСтрока.Ссылка);
+КонецПроцедуры
+
+&НаСервереБезКонтекста
+Функция ПолучитьОстатокТовара(ТоварСсылка)
+    Запрос = Новый Запрос;
+    Запрос.Текст = 
+        "ВЫБРАТЬ
+        |   ЕСТЬNULL(ОстаткиТоваровОстатки.КоличествоОстаток, 0) КАК Остаток
+        |ИЗ
+        |   РегистрНакопления.ОстаткиТоваров.Остатки(, Номенклатура = &Товар) КАК ОстаткиТоваровОстатки";
+    Запрос.УстановитьПараметр("Товар", ТоварСсылка);
+    Выборка = Запрос.Выполнить().Выбрать();
+    Если Выборка.Следующий() Тогда
+        Возврат Выборка.Остаток;
+    КонецЕсли;
+    Возврат 0;
+КонецФункции`
+                    }
+                ],
+                mockupType: 'task13'
+            },
+            {
+                id: 14,
+                section: 'practice',
+                badge: 'Задание 14',
+                shortTitle: 'Отображение актуальной стоимости в нижней панели списка «Услуги»',
+                question: 'Настроить форму списка справочника «Услуги» таким образом, чтобы в нижнем окне выдавалась актуальная стоимость услуги.',
+                tags: ['СрезПоследних', 'РегистрСведений.Цены', 'ПриАктивизацииСтроки', 'Услуги'],
+                steps: [
+                    'Создать реквизит формы <code>АктуальнаяСтоимость</code> (Число) в нижней области формы списка справочника <code>«Услуги»</code>.',
+                    'В обработчике <code>СписокПриАктивизацииСтроки</code> получать актуальную цену с помощью виртуальной таблицы <code>.СрезПоследних</code> периодического регистра сведений <code>«Цены»</code>:'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль формы списка справочника «Услуги»',
+                        code: `&НаКлиенте
+Процедура СписокПриАктивизацииСтроки(Элемент)
+    ТекущаяСтрока = Элементы.Список.ТекущиеДанные;
+    Если ТекущаяСтрока = Неопределено Тогда
+        АктуальнаяСтоимость = 0;
+        Возврат;
+    КонецЕсли;
+    АктуальнаяСтоимость = ПолучитьАктуальнуюЦену(ТекущаяСтрока.Ссылка);
+КонецПроцедуры
+
+&НаСервереБезКонтекста
+Функция ПолучитьАктуальнуюЦену(УслугаСсылка)
+    Запрос = Новый Запрос;
+    Запрос.Текст = 
+        "ВЫБРАТЬ
+        |   ЦеныСрезПоследних.Цена КАК Цена
+        |ИЗ
+        |   РегистрСведений.Цены.СрезПоследних(, Номенклатура = &Услуга) КАК ЦеныСрезПоследних";
+    Запрос.УстановитьПараметр("Услуга", УслугаСсылка);
+    Выборка = Запрос.Выполнить().Выбрать();
+    Если Выборка.Следующий() Тогда
+        Возврат Выборка.Цена;
+    КонецЕсли;
+    Возврат 0;
+КонецФункции`
+                    }
+                ],
+                mockupType: 'task14'
+            },
+            {
+                id: 15,
+                section: 'practice',
+                badge: 'Задание 15',
+                shortTitle: 'Пользователь «Гость» с правами только на просмотр',
+                question: 'Добавить пользователя «Гость» с правами просмотра данных по Товарам, Услугам, Стоимости товаров и услуг. Пользователь может только просматривать данные.',
+                tags: ['Роли', 'Права доступа', 'Пользователи', 'Чтение и Просмотр'],
+                steps: [
+                    '<strong>Шаг 1:</strong> Создать новую Роль (<code>Общие → Роли → ГостьПросмотр</code>).',
+                    '<strong>Шаг 2:</strong> Настроить права роли: для корня конфигурации включить <code>Тонкий клиент</code>, <code>Веб-клиент</code>, <code>Вывод</code>; для нужных Подсистем включить <code>Просмотр</code>; для справочников <code>«Товары»</code>, <code>«Услуги»</code> и регистра сведений <code>«Цены»</code> (стоимость товаров и услуг) включить <strong>ТОЛЬКО</strong> права <code>Чтение</code> и <code>Просмотр</code> (права на добавление, изменение и удаление должны быть сняты).',
+                    '<strong>Шаг 3:</strong> В меню <code>Администрирование → Пользователи</code> создать пользователя <code>Гость</code> и назначить ему созданную роль <code>ГостьПросмотр</code>.'
+                ]
+            },
+            {
+                id: 16,
+                section: 'practice',
+                badge: 'Задание 16',
+                shortTitle: 'Запрет записи и проведения документа «Тест» без Сотрудника',
+                question: 'В документе «Тест» установить запрет на проведение/запись документа, если не заполнено поле «Сотрудник».',
+                tags: ['ПередЗаписью', 'Проверка заполнения', 'Запрет записи', 'Отказ'],
+                steps: [
+                    '<strong>Способ 1 (свойство реквизита):</strong> В объекте конфигурации Документ <code>«Тест»</code> выделить реквизит <code>«Сотрудник»</code> и установить свойство <code>«Проверка заполнения» = «Выдавать ошибку»</code>. Это запретит и запись, и проведение незаполненного документа.',
+                    '<strong>Способ 2 (программный в модуле объекта):</strong>'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль объекта документа «Тест»',
+                        code: `Процедура ПередЗаписью(Отказ, РежимЗаписи, РежимПроведения)
+    Если НЕ ЗначениеЗаполнено(Сотрудник) Тогда
+        Сообщение = Новый СообщениеПользователю;
+        Сообщение.Текст = "Поле «Сотрудник» не заполнено! Запись и проведение запрещены.";
+        Сообщение.Поле = "Сотрудник";
+        Сообщение.Сообщить();
+        Отказ = Истина;
+    КонецЕсли;
+КонецПроцедуры`
+                    }
+                ]
+            },
+            {
+                id: 17,
+                section: 'practice',
+                badge: 'Задание 17',
+                shortTitle: 'Вывод списка сотрудников в сообщениях при выборе должности',
+                question: 'Сделать настройку формы списка справочника «Сотрудники» таким образом, чтобы можно было при выборе должности получить в сообщениях список сотрудников, которые занимают эту должность.',
+                tags: ['Справочник.Сотрудники', 'Сообщить()', 'ПриИзменении', 'Должность'],
+                steps: [
+                    'На форму списка справочника <code>«Сотрудники»</code> добавить реквизит формы <code>ВыбраннаяДолжность</code> (тип <code>СправочникСсылка.Должности</code>) и разместить его в верхней части формы.',
+                    'В модуле формы написать обработчик события <code>ПриИзменении</code>:'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль формы списка справочника «Сотрудники»',
+                        code: `&НаКлиенте
+Процедура ВыбраннаяДолжностьПриИзменении(Элемент)
+    Если ЗначениеЗаполнено(ВыбраннаяДолжность) Тогда
+        ВывестиСотрудниковПоДолжностиНаСервере();
+    КонецЕсли;
+КонецПроцедуры
+
+&НаСервере
+Процедура ВывестиСотрудниковПоДолжностиНаСервере()
+    Запрос = Новый Запрос;
+    Запрос.Текст = 
+        "ВЫБРАТЬ
+        |   Сотрудники.Наименование КАК ФИО
+        |ИЗ
+        |   Справочник.Сотрудники КАК Сотрудники
+        |ГДЕ
+        |   Сотрудники.Должность = &Должность
+        |   И НЕ Сотрудники.ПометкаУдаления";
+    Запрос.УстановитьПараметр("Должность", ВыбраннаяДолжность);
+    Выборка = Запрос.Выполнить().Выбрать();
+    
+    Найдено = Ложь;
+    Пока Выборка.Следующий() Цикл
+        Сообщить(Выборка.ФИО);
+        Найдено = Истина;
+    КонецЦикла;
+    
+    Если НЕ Найдено Тогда
+        Сообщить("Сотрудники на данной должности не найдены.");
+    КонецЕсли;
+КонецПроцедуры`
+                    }
+                ],
+                mockupType: 'task17'
+            },
+
+            // --- РАЗДЕЛ 2: ТЕОРЕТИЧЕСКИЕ ВОПРОСЫ И МИНИ-ЗАДАЧИ (18–40) ---
+            {
+                id: 18,
+                section: 'theory',
+                badge: 'Вопрос 18 (1)',
+                shortTitle: 'Какие виды объектов существуют в 1С Конфигураторе?',
+                question: 'Какие виды объектов существуют в 1С Конфигураторе?',
+                tags: ['Дерево конфигурации', 'Объекты метаданных'],
+                answerHtml: `<p>В дереве конфигурации 1С:Предприятие 8.3 выделяются следующие основные виды объектов:</p>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                    ${['Общие (подсистемы, общие модули, роли, планы обмена, подписки на события, регламентные задания, критерии отбора, общие формы и макеты)', 'Константы', 'Справочники', 'Перечисления', 'Документы', 'Журналы документов', 'Нумераторы', 'Последовательности', 'Отчеты', 'Обработки', 'Планы видов характеристик', 'Планы счетов', 'Регистры бухгалтерии', 'Планы видов расчета', 'Регистры расчета', 'Регистры сведений', 'Регистры накопления', 'Бизнес-процессы', 'Задачи'].map(item => `<span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">${item}</span>`).join('')}
+                </div>`
+            },
+            {
+                id: 19,
+                section: 'theory',
+                badge: 'Вопрос 19 (2)',
+                shortTitle: 'Какие объекты относятся к нормативно-справочным данным?',
+                question: 'Какие объекты относятся к нормативно-справочным данным?',
+                tags: ['НСИ', 'Справочники', 'Перечисления', 'Константы'],
+                answerHtml: `<p>К нормативно-справочным данным (НСИ) относятся условно-постоянные объекты, описывающие структуру и классификаторы предприятия:</p>
+                <ul class="list-disc pl-5 mt-2 space-y-1">
+                    <li><strong>Справочники</strong> (Номенклатура, Контрагенты, Сотрудники, Склады);</li>
+                    <li><strong>Перечисления</strong> (Пол, Виды ставок НДС, Статусы заказов);</li>
+                    <li><strong>Константы</strong> (Название организации, Основная валюта учета);</li>
+                    <li><strong>Планы видов характеристик (ПВХ)</strong> (Виды субконто, Дополнительные реквизиты);</li>
+                    <li><strong>Планы счетов</strong> и <strong>Планы видов расчета</strong>;</li>
+                    <li>Условно-постоянные <strong>Регистры сведений</strong> (например, курсы валют, цены номенклатуры).</li>
+                </ul>`
+            },
+            {
+                id: 20,
+                section: 'theory',
+                badge: 'Вопрос 20 (3)',
+                shortTitle: 'Какие обязательные реквизиты существуют в Справочнике?',
+                question: 'Какие обязательные реквизиты существуют в Справочнике?',
+                tags: ['Справочник', 'Стандартные реквизиты', 'Ссылка', 'Код', 'Наименование'],
+                answerHtml: `<p>Стандартные обязательные реквизиты справочника:</p>
+                <ul class="list-disc pl-5 mt-2 space-y-1">
+                    <li><code>Ссылка</code> — уникальный идентификатор элемента справочника;</li>
+                    <li><code>Код</code> (если длина кода &gt; 0);</li>
+                    <li><code>Наименование</code> (если длина наименования &gt; 0);</li>
+                    <li><code>ПометкаУдаления</code> (Булево);</li>
+                    <li><code>Предопределенный</code> (Булево) и <code>ИмяПредопределенныхДанных</code> (Строка);</li>
+                    <li><em>Дополнительно:</em> при включенной иерархии — <code>Родитель</code> и <code>ЭтоГруппа</code>; при подчинении другому справочнику — <code>Владелец</code>.</li>
+                </ul>`
+            },
+            {
+                id: 21,
+                section: 'theory',
+                badge: 'Вопрос 21 (4)',
+                shortTitle: 'Какие обязательные реквизиты существуют в Документе?',
+                question: 'Какие обязательные реквизиты существуют в Документе?',
+                tags: ['Документ', 'Стандартные реквизиты', 'Номер', 'Дата', 'Проведен'],
+                answerHtml: `<p>Стандартные обязательные реквизиты документа:</p>
+                <ul class="list-disc pl-5 mt-2 space-y-1">
+                    <li><code>Ссылка</code> — уникальный идентификатор документа;</li>
+                    <li><code>Номер</code> (если длина номера &gt; 0);</li>
+                    <li><code>Дата</code> — дата и время документа (определяет положение на оси времени);</li>
+                    <li><code>Проведен</code> (Булево) — признак проведения документа по регистрам;</li>
+                    <li><code>ПометкаУдаления</code> (Булево).</li>
+                </ul>`
+            },
+            {
+                id: 22,
+                section: 'theory',
+                badge: 'Вопрос 22 (5)',
+                shortTitle: 'Что является регистратором в регистре?',
+                question: 'Что является регистратором в регистре?',
+                tags: ['Регистратор', 'Регистр', 'Движения документа'],
+                answerHtml: `<p><strong>Документ</strong> (объекты типа «Документ», отмеченные в свойствах регистра на вкладке <code>«Регистраторы»</code>), который при проведении формирует записи (движения) в данном регистре и определяет их момент времени.</p>`
+            },
+            {
+                id: 23,
+                section: 'theory',
+                badge: 'Вопрос 23 (6)',
+                shortTitle: 'Какие виды модулей есть и для чего используются?',
+                question: 'Какие виды модулей есть и для чего используются?',
+                tags: ['Модули 1С', 'Модуль объекта', 'Модуль формы', 'Общий модуль'],
+                answerHtml: `<ul class="list-disc pl-5 space-y-1.5">
+                    <li><strong>Модуль управляемого приложения</strong> — события запуска и завершения работы клиентского приложения (<code>ПриНачалеРаботыСистемы</code>, <code>ПриЗавершенииРаботыСистемы</code>).</li>
+                    <li><strong>Модуль сеанса</strong> — серверная инициализация параметров сеанса при входе пользователя (<code>УстановкаПараметровСеанса</code>).</li>
+                    <li><strong>Модуль внешнего соединения</strong> — работа при подключении внешних систем через COM/Automation.</li>
+                    <li><strong>Общие модули</strong> — хранение переиспользуемых процедур и функций (на клиенте, на сервере, вызов сервера).</li>
+                    <li><strong>Модуль объекта</strong> — логика поведения конкретного экземпляра объекта (<code>ПередЗаписью</code>, <code>ПриЗаписи</code>, <code>ОбработкаПроведения</code>, <code>ОбработкаУдаленияПроведения</code>).</li>
+                    <li><strong>Модуль менеджера</strong> — управление объектом в целом без создания экземпляра (печать, заполнение, работа со списками).</li>
+                    <li><strong>Модуль формы</strong> — обработка интерактивных событий элементов формы, кнопок и таблиц.</li>
+                    <li><strong>Модуль команды</strong> — выполнение общих и параметризируемых команд.</li>
+                </ul>`
+            },
+            {
+                id: 24,
+                section: 'theory',
+                badge: 'Вопрос 24 (7)',
+                shortTitle: 'На основании каких объектов чаще всего (и верно!) делать отчеты?',
+                question: 'На основании каких объектов чаще всего (и наиболее верно!) делать отчеты?',
+                tags: ['Отчеты', 'Регистры', 'Производительность'],
+                answerHtml: `<p>На основании <strong>Регистров</strong> (<em>Регистров накопления, Регистров сведений, Регистров бухгалтерии, Регистров расчета</em>), так как в базе данных они специально индексированы и оптимизированы для быстрого получения итоговых остатков, оборотов и срезов на любую дату (в отличие от прямого перебора табличных частей документов).</p>`
+            },
+            {
+                id: 25,
+                section: 'theory',
+                badge: 'Вопрос 25 (8)',
+                shortTitle: 'Какие виды регистров накопления вы знаете?',
+                question: 'Какие виды регистров накопления вы знаете?',
+                tags: ['Регистр накопления', 'Остатки', 'Обороты'],
+                answerHtml: `<p>Существует два вида регистров накопления:</p>
+                <ol class="list-decimal pl-5 mt-2 space-y-1">
+                    <li><strong>Остатки</strong> — хранит приход, расход и позволяет быстро получать текущий остаток ресурсов на любую дату (например, остатки товаров на складах, взаиморасчеты);</li>
+                    <li><strong>Обороты</strong> — накапливает только суммарные обороты ресурсов за период без расчета остатка (например, объем продаж, выручка).</li>
+                </ol>`
+            },
+            {
+                id: 26,
+                section: 'theory',
+                badge: 'Вопрос 26 (9)',
+                shortTitle: 'Какие типы (виды движений) регистра накопления вида «Остатки» вы знаете?',
+                question: 'Какие типы (виды движений) регистра накопления вида «Остатки» вы знаете?',
+                tags: ['ВидДвиженияНакопления', 'Приход', 'Расход', 'Остатки'],
+                answerHtml: `<p>Два вида движений записи (перечисление <code>ВидДвиженияНакопления</code>):</p>
+                <ol class="list-decimal pl-5 mt-2 space-y-1">
+                    <li><strong>Приход</strong> (<code>ВидДвиженияНакопления.Приход</code>) — увеличивает остаток;</li>
+                    <li><strong>Расход</strong> (<code>ВидДвиженияНакопления.Расход</code>) — уменьшает остаток.</li>
+                </ol>
+                <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Сами ресурсы регистра накопления при этом имеют числовой тип данных (<code>Число</code>).</p>`
+            },
+            {
+                id: 27,
+                section: 'theory',
+                badge: 'Вопрос 27 (10)',
+                shortTitle: 'Какие объекты нужны для организации бухучета?',
+                question: 'Какие объекты нужны для организации бухучета?',
+                tags: ['Бухучет', 'План счетов', 'ПВХ', 'Регистр бухгалтерии'],
+                answerHtml: `<ol class="list-decimal pl-5 space-y-1">
+                    <li><strong>План счетов</strong> (содержит счета учета, признаки активного/пассивного/активно-пассивного счета, количественный и валютный учет);</li>
+                    <li><strong>План видов характеристик (ПВХ)</strong> — для описания видов субконто (аналитических разрезов счетов);</li>
+                    <li><strong>Регистр бухгалтерии</strong> — для хранения бухгалтерских проводок (Дебет, Кредит, Сумма, Количество, Субконто);</li>
+                    <li><strong>Документы</strong> — первичные документы, формирующие проводки при проведении.</li>
+                </ol>`
+            },
+            {
+                id: 28,
+                section: 'theory',
+                badge: 'Вопрос 28 (11)',
+                shortTitle: 'Какие объекты нужны для настройки объекта «Бизнес-процесс» в 1С?',
+                question: 'Какие объекты нужны для настройки объекта «Бизнес-процесс» в 1С?',
+                tags: ['Бизнес-процесс', 'Задача', 'Карта маршрута'],
+                answerHtml: `<ol class="list-decimal pl-5 space-y-1">
+                    <li><strong>Бизнес-процесс</strong> — описывает карту маршрута с точками старта, действия, условия, разделения, слияния, вложенных бизнес-процессов и завершения;</li>
+                    <li><strong>Задача</strong> — обязательный связанный объект метаданных, в котором создаются и исполняются поручения пользователям на каждом шаге маршрута.</li>
+                </ol>`
+            },
+            {
+                id: 29,
+                section: 'theory',
+                badge: 'Вопрос 29 (12)',
+                shortTitle: 'Какие объекты нужны для настройки расчета зарплаты?',
+                question: 'Какие объекты нужны для настройки расчета зарплаты?',
+                tags: ['Зарплата', 'ПВР', 'Регистр расчета', 'Вытеснение'],
+                answerHtml: `<ol class="list-decimal pl-5 space-y-1">
+                    <li><strong>План видов расчета (ПВР)</strong> — перечень видов начислений и удержаний, настройка ведущих, базовых и вытесняющих расчетов;</li>
+                    <li><strong>Регистр расчета</strong> — хранит записи начислений с периодами действия, периодами регистрации и базовыми периодами;</li>
+                    <li><strong>Документы начисления</strong> и <strong>Регистры сведений</strong> (графики работы, плановые оклады, кадровые данные).</li>
+                </ol>`
+            },
+            {
+                id: 30,
+                section: 'theory',
+                badge: 'Вопрос 30 (13)',
+                shortTitle: 'Какое свойство измерения регистра сведений отображает его в справочнике?',
+                question: 'Какое свойство нужно установить в регистре сведений у измерения, чтобы данные регистра отобразились в соответствующем справочнике?',
+                tags: ['Регистр сведений', 'Ведущее измерение', 'Панель навигации'],
+                answerHtml: `<p>Свойство <strong>«Ведущее» = Истина</strong> (установить флажок <code>«Ведущее»</code> в свойствах измерения регистра сведений). Тогда в панели навигации формы элемента соответствующего справочника автоматически появится гиперссылка для перехода к записям регистра.</p>`
+            },
+            {
+                id: 31,
+                section: 'theory',
+                badge: 'Вопрос 31 (14)',
+                shortTitle: 'При помощи каких объектов обычно осуществляют загрузку данных?',
+                question: 'При помощи каких объектов обычно осуществляют загрузку данных?',
+                tags: ['Загрузка данных', 'Обработка', 'План обмена', 'HTTP-сервисы'],
+                answerHtml: `<p>Загрузка и интеграция данных осуществляются при помощи:</p>
+                <ul class="list-disc pl-5 mt-2 space-y-1">
+                    <li><strong>Обработок</strong> (универсальная или специализированная загрузка из табличных документов Excel, файлов CSV, XML, JSON);</li>
+                    <li><strong>Планов обмена</strong> (синхронизация распределенных информационных баз РИБ и обмен между типовыми конфигурациями);</li>
+                    <li><strong>HTTP-сервисов и Web-сервисов</strong> (обмен по API в реальном времени).</li>
+                </ul>`
+            },
+            {
+                id: 32,
+                section: 'theory',
+                badge: 'Вопрос 32 (15)',
+                shortTitle: 'Подписка на события и план обмена при синхронизации',
+                question: 'Если действия в типовой конфигурации осуществляются при помощи подписки на события, то что нужно сделать с планом обмена?',
+                tags: ['Подписка на события', 'План обмена', 'ОбменДанными.Загрузка'],
+                answerHtml: `<p>Необходимо <strong>включить созданную подписку на события в состав соответствующего Плана обмена</strong> (чтобы при регистрации изменений или обмене подписка корректно учитывалась системой), а внутри обработчика подписки проверять флаг <code>Если ОбменДанными.Загрузка Тогда Возврат; КонецЕсли;</code>, чтобы избежать дублирования действий при загрузке данных из другой базы.</p>`
+            },
+            {
+                id: 33,
+                section: 'theory',
+                badge: 'Вопрос 33 (16)',
+                shortTitle: 'Как включить возможность изменения в типовой конфигурации?',
+                question: 'Как включить возможность изменения в типовой конфигурации?',
+                tags: ['Поддержка', 'Типовая конфигурация', 'Замок конфигурации'],
+                answerHtml: `<p>В Конфигураторе выполнить последовательность действий:</p>
+                <ol class="list-decimal pl-5 mt-2 space-y-1">
+                    <li>Открыть меню <code>Конфигурация → Поддержка → Настройка поддержки</code>;</li>
+                    <li>Нажать кнопку <strong>«Включить возможность изменения»</strong>;</li>
+                    <li>Подтвердить предупреждение и выбрать режим поддержки для объектов (<em>«Редактируется с сохранением поддержки»</em> или <em>«Снять с поддержки»</em>).</li>
+                </ol>`
+            },
+            {
+                id: 34,
+                section: 'theory',
+                badge: 'Вопрос 34 (17)',
+                shortTitle: 'Какой тип данных у суммы документа?',
+                question: 'Какой тип данных у суммы документа?',
+                tags: ['Типы данных', 'Число', 'Сумма'],
+                answerHtml: `<p>Тип данных <strong><code>Число</code></strong> (как правило, длиной <code>15</code> и точностью <code>2</code> знака после запятой, флаг <em>«Неотрицательное»</em> включен).</p>`
+            },
+            {
+                id: 35,
+                section: 'theory',
+                badge: 'Вопрос 35 (18)',
+                shortTitle: 'Какой тип данных у «Пол»?',
+                question: 'Какой тип данных у «Пол»?',
+                tags: ['Типы данных', 'ПеречислениеСсылка', 'Пол'],
+                answerHtml: `<p><strong><code>ПеречислениеСсылка.ПолФизическогоЛица</code></strong> (или <code>ПеречислениеСсылка.Пол</code>) со значениями перечисления <code>Мужской</code> и <code>Женский</code>.</p>`
+            },
+            {
+                id: 36,
+                section: 'theory',
+                badge: 'Вопрос 36 (19)',
+                shortTitle: 'Как добавить элемент справочника на этапе конфигурирования?',
+                question: 'Как добавить элемент справочника на этапе конфигурирования?',
+                tags: ['Предопределенные элементы', 'Конфигуратор', 'Справочник'],
+                answerHtml: `<p>Создать <strong>предопределенный элемент</strong>:</p>
+                <ol class="list-decimal pl-5 mt-2 space-y-1">
+                    <li>Открыть окно редактирования справочника в Конфигураторе;</li>
+                    <li>Перейти на вкладку <code>«Прочее»</code> → нажать кнопку <strong>«Предопределенные»</strong>;</li>
+                    <li>Нажать <strong>«Добавить»</strong> и указать системное имя, код и наименование элемента.</li>
+                </ol>`
+            },
+            {
+                id: 37,
+                section: 'theory',
+                badge: 'Вопрос 37 (20)',
+                shortTitle: 'Какой вид справочника нужен для группировки по определенному признаку?',
+                question: 'Какой вид справочника будет, если необходима группировка по определенному признаку?',
+                tags: ['Иерархия', 'Иерархия групп и элементов', 'Справочник'],
+                answerHtml: `<p><strong>Иерархический справочник</strong> с видом иерархии <strong>«Иерархия групп и элементов»</strong> (настраивается на вкладке <code>«Иерархия»</code> в окне редактирования справочника; элементы распределяются по папкам-группам).</p>`
+            },
+            {
+                id: 38,
+                section: 'theory',
+                badge: 'Вопрос 38 (21)',
+                shortTitle: 'Модуль при входе в режим «Предприятие» с сообщением «ПРИВЕТ!»',
+                question: 'Напишите модуль, который будет срабатывать при входе в режим «Предприятие» и будет выводить сообщение «ПРИВЕТ!»',
+                tags: ['Модуль управляемого приложения', 'ПриНачалеРаботыСистемы', 'Сообщить'],
+                steps: [
+                    'Открыть <strong>Модуль управляемого приложения</strong> (<code>Конфигурация → Открыть модуль управляемого приложения</code>) и написать обработчик события <code>ПриНачалеРаботыСистемы()</code>:'
+                ],
+                codeBlocks: [
+                    {
+                        title: 'Модуль управляемого приложения',
+                        code: `Процедура ПриНачалеРаботыСистемы()
+    Сообщить("ПРИВЕТ!");
+КонецПроцедуры`
+                    }
+                ]
+            },
+            {
+                id: 39,
+                section: 'theory',
+                badge: 'Вопрос 39 (22)',
+                shortTitle: 'Для какого регистра наличие регистратора не является обязательным?',
+                question: 'Для какого регистра наличие регистратора не является обязательным?',
+                tags: ['Регистр сведений', 'Независимый', 'Регистратор'],
+                answerHtml: `<p>Для <strong>Регистра сведений</strong> с режимом записи <strong>«Независимый»</strong> (записи в такой регистр могут вноситься пользователем вручную или программно без привязки к документу-регистратору).</p>`
+            },
+            {
+                id: 40,
+                section: 'theory',
+                badge: 'Вопрос 40 (23)',
+                shortTitle: 'Какие обязательные реквизиты есть в Перечислении?',
+                question: 'Какие обязательные реквизиты есть в Перечислении?',
+                tags: ['Перечисление', 'Стандартные реквизиты', 'Ссылка'],
+                answerHtml: `<p>У перечисления нет пользовательских реквизитов; единственным обязательным стандартным реквизитом является <strong><code>Ссылка</code></strong> (и заданные разработчиком в Конфигураторе значения перечисления). Реквизитов <code>Код</code>, <code>Наименование</code> и <code>ПометкаУдаления</code> у перечисления нет.</p>`
+            }
+        ];
+
+        // =========================================================================
+        // 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И LOCALSTORAGE
+        // =========================================================================
+        const STORAGE_KEYS = {
+            studied: 'isp24_1c_studied_v1',
+            bookmarks: 'isp24_1c_bookmarks_v1',
+            theme: 'isp24_1c_theme_v1'
+        };
+
+        let appState = {
+            studied: new Set(JSON.parse(localStorage.getItem(STORAGE_KEYS.studied) || '[]')),
+            bookmarks: new Set(JSON.parse(localStorage.getItem(STORAGE_KEYS.bookmarks) || '[]')),
+            filter: 'all', // 'all' | 'practice' | 'theory' | 'bookmarks'
+            searchQuery: '',
+            selfCheckMode: false,
+            revealedInSelfCheck: new Set()
+        };
+
+        // Состояние интерактивных мини-макетов 1С (чтобы при перерисовке или взаимодействии всё работало плавно)
+        const mockupState = {
+            task2: {
+                collapsed: false,
+                selectedEmp: 'Иванова Анна Сергеевна'
+            },
+            task3: {
+                selectedEmp: 'Петров Дмитрий Олегович',
+                activeTooltip: null
+            },
+            task6: {
+                rows: [
+                    { emp: 'Соколова Мария Ивановна', dept: 'АдминистрацияБП', pos: 'Руководитель проекта' },
+                    { emp: 'Волков Алексей Петрович', dept: 'Отдел продаж', pos: 'Менеджер по продажам' },
+                    { emp: 'Кравцов Игорь Николаевич', dept: 'АдминистрацияБП', pos: 'Ведущий аналитик 1С' }
+                ],
+                newEmp: 'Николаева Ольга Викторовна'
+            },
+            task11: {
+                onlyWorkers: false,
+                activeTab: 'workers' // 'workers' | 'goods'
+            },
+            task13: {
+                selectedIndex: 0
+            },
+            task14: {
+                selectedIndex: 0
+            },
+            task17: {
+                selectedPosition: '',
+                messages: []
+            }
+        };
+
+        // Справочные данные для мини-макетов 1С
+        const MOCK_EMPLOYEES = {
+            'Иванова Анна Сергеевна': { birth: '14.05.1994', gender: 'Женский', address: 'г. Курск, ул. Ленина, д. 12, кв. 45', phone: '+7 (910) 312-44-10', dept: 'АдминистрацияБП', pos: 'Главный бухгалтер' },
+            'Петров Дмитрий Олегович': { birth: '22.11.1989', gender: 'Мужской', address: 'г. Железногорск, ул. Горняков, д. 8, кв. 19', phone: '+7 (920) 705-88-21', dept: 'ИТ-отдел', pos: 'Программист 1С' },
+            'Сидорова Елена Викторовна': { birth: '03.09.1998', gender: 'Женский', address: 'г. Курск, пр-т Победы, д. 26, кв. 102', phone: '+7 (951) 334-19-77', dept: 'Отдел продаж', pos: 'Менеджер по продажам' },
+            'Николаева Ольга Викторовна': { birth: '19.02.1992', gender: 'Женский', address: 'г. Железногорск, ул. Мира, д. 41, кв. 7', phone: '+7 (904) 521-60-33', dept: 'АдминистрацияБП', pos: 'Финансовый директор' },
+            'Волков Алексей Петрович': { birth: '11.07.1995', gender: 'Мужской', address: 'г. Курск, ул. Димитрова, д. 54, кв. 12', phone: '+7 (919) 174-90-15', dept: 'Отдел продаж', pos: 'Менеджер по продажам' }
+        };
+
+        const MOCK_GOODS = [
+            { code: '00-00001', name: 'Ноутбук ASUS VivoBook 15 OLED', article: 'NB-1524', stock: 14, unit: 'шт.' },
+            { code: '00-00002', name: 'Монитор Samsung Odyssey 27"', article: 'MN-2700', stock: 6, unit: 'шт.' },
+            { code: '00-00003', name: 'Клавиатура механическая Logitech MX', article: 'KB-910', stock: 23, unit: 'шт.' },
+            { code: '00-00004', name: 'МФУ лазерное HP LaserJet Pro', article: 'PR-404', stock: 0, unit: 'шт.' },
+            { code: '00-00005', name: 'Накопитель SSD Kingston NV2 1 ТБ', article: 'SSD-1024', stock: 31, unit: 'шт.' }
+        ];
+
+        const MOCK_SERVICES = [
+            { code: 'УС-001', name: 'Настройка и доработка 1С:Предприятие 8.3', price: 3500, date: '01.11.2026' },
+            { code: 'УС-002', name: 'Обновление нетиповой конфигурации 1С', price: 4800, date: '15.10.2026' },
+            { code: 'УС-003', name: 'Консультация программиста 1С (1 час)', price: 2500, date: '20.11.2026' },
+            { code: 'УС-004', name: 'Настройка прав доступа и ролей (RLS)', price: 4200, date: '05.09.2026' },
+            { code: 'УС-005', name: 'Разработка внешнего отчета на СКД', price: 6000, date: '12.11.2026' }
+        ];
+
+        const MOCK_STAFF_LIST = [
+            { code: 'СОТ-01', name: 'Петров Дмитрий Олегович', position: 'Программист 1С', dept: 'ИТ-отдел' },
+            { code: 'СОТ-02', name: 'Иванова Анна Сергеевна', position: 'Бухгалтер', dept: 'АдминистрацияБП' },
+            { code: 'СОТ-03', name: 'Сидорова Елена Викторовна', position: 'Менеджер по продажам', dept: 'Отдел продаж' },
+            { code: 'СОТ-04', name: 'Кравцов Игорь Николаевич', position: 'Программист 1С', dept: 'АдминистрацияБП' },
+            { code: 'СОТ-05', name: 'Волков Алексей Петрович', position: 'Менеджер по продажам', dept: 'Отдел продаж' },
+            { code: 'СОТ-06', name: 'Морозова Светлана Павловна', position: 'Бухгалтер', dept: 'Бухгалтерия' }
+        ];
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEYS.studied, JSON.stringify([...appState.studied]));
+            localStorage.setItem(STORAGE_KEYS.bookmarks, JSON.stringify([...appState.bookmarks]));
+        }
+
+        // =========================================================================
+        // 3. ТОКЕНИЗАТОР И ПОДСВЕТКА СИНТАКСИСА 1С (BSL + ВСТРОЕННЫЕ ЗАПРОСЫ 1С)
+        // =========================================================================
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        const BSL_KEYWORDS = new Set([
+            'процедура', 'конецпроцедуры', 'функция', 'конецфункции',
+            'если', 'тогда', 'иначеесли', 'иначе', 'конецесли',
+            'для', 'каждого', 'из', 'пока', 'цикл', 'конеццикла',
+            'возврат', 'новый', 'не', 'и', 'или',
+            'истина', 'ложь', 'неопределено', 'перем', 'попытка', 'исключение', 'конецпопытки', 'вызватьисключение'
+        ]);
+
+        const BSL_DIRECTIVES = new Set([
+            '&наклиенте', '&насервере', '&насерверебезконтекста', '&наклиентенасерверебезконтекста'
+        ]);
+
+        const QUERY_KEYWORDS = new Set([
+            'выбрать', 'как', 'из', 'где', 'естьnull', 'остатки', 'срезпоследних',
+            'регистрнакопления', 'регистрсведений', 'справочник', 'ссылка', 'и', 'не', 'или'
+        ]);
+
+        function highlight1CQueryInsideString(rawStr) {
+            // Подсветка ключевых слов языка запросов 1С и параметров (&Параметр) внутри строковых литералов
+            let out = '';
+            let i = 0;
+            const len = rawStr.length;
+
+            while (i < len) {
+                const ch = rawStr[i];
+                // Параметр запроса &ИмяПараметра
+                if (ch === '&' && i + 1 < len && /[а-яА-ЯёЁa-zA-Z_]/.test(rawStr[i + 1])) {
+                    let j = i + 1;
+                    while (j < len && /[а-яА-ЯёЁa-zA-Z0-9_]/.test(rawStr[j])) j++;
+                    const param = rawStr.slice(i, j);
+                    out += `<span class="bsl-qparam">${escapeHtml(param)}</span>`;
+                    i = j;
+                    continue;
+                }
+                // Слово (ключевое слово запроса)
+                if (/[а-яА-ЯёЁa-zA-Z_]/.test(ch)) {
+                    let j = i;
+                    while (j < len && /[а-яА-ЯёЁa-zA-Z0-9_]/.test(rawStr[j])) j++;
+                    const word = rawStr.slice(i, j);
+                    if (QUERY_KEYWORDS.has(word.toLowerCase())) {
+                        out += `<span class="bsl-qkw">${escapeHtml(word)}</span>`;
+                    } else {
+                        out += escapeHtml(word);
+                    }
+                    i = j;
+                    continue;
+                }
+                out += escapeHtml(ch);
+                i++;
+            }
+            return `<span class="bsl-str">${out}</span>`;
+        }
+
+        function highlightBSL(code) {
+            let result = '';
+            let i = 0;
+            const len = code.length;
+
+            while (i < len) {
+                const ch = code[i];
+
+                // 1. Комментарий // до конца строки
+                if (ch === '/' && code[i + 1] === '/') {
+                    let j = i;
+                    while (j < len && code[j] !== '\n') j++;
+                    result += `<span class="bsl-com">${escapeHtml(code.slice(i, j))}</span>`;
+                    i = j;
+                    continue;
+                }
+
+                // 2. Строковый литерал "..." (включая многострочные запросы с |)
+                if (ch === '"') {
+                    let j = i + 1;
+                    while (j < len) {
+                        if (code[j] === '"') {
+                            if (code[j + 1] === '"') {
+                                j += 2; // экранированная кавычка ""
+                            } else {
+                                j++;
+                                break;
+                            }
+                        } else {
+                            j++;
+                        }
+                    }
+                    const strLiteral = code.slice(i, j);
+                    result += highlight1CQueryInsideString(strLiteral);
+                    i = j;
+                    continue;
+                }
+
+                // 3. Директива компиляции &НаКлиенте / &НаСервере...
+                if (ch === '&' && i + 1 < len && /[а-яА-ЯёЁa-zA-Z]/.test(code[i + 1])) {
+                    let j = i + 1;
+                    while (j < len && /[а-яА-ЯёЁa-zA-Z0-9_]/.test(code[j])) j++;
+                    const dir = code.slice(i, j);
+                    if (BSL_DIRECTIVES.has(dir.toLowerCase())) {
+                        result += `<span class="bsl-dir">${escapeHtml(dir)}</span>`;
+                    } else {
+                        result += escapeHtml(dir);
+                    }
+                    i = j;
+                    continue;
+                }
+
+                // 4. Идентификатор или ключевое слово BSL
+                if (/[а-яА-ЯёЁa-zA-Z_]/.test(ch)) {
+                    let j = i;
+                    while (j < len && /[а-яА-ЯёЁa-zA-Z0-9_]/.test(code[j])) j++;
+                    const word = code.slice(i, j);
+                    // Проверяем, не идёт ли слово после точки (например, Объект.Сотрудник или Структура.Из)
+                    const prevChar = i > 0 ? code[i - 1] : '';
+                    if (prevChar !== '.' && BSL_KEYWORDS.has(word.toLowerCase())) {
+                        result += `<span class="bsl-kw">${escapeHtml(word)}</span>`;
+                    } else {
+                        result += escapeHtml(word);
+                    }
+                    i = j;
+                    continue;
+                }
+
+                // 5. Числовой литерал
+                if (/[0-9]/.test(ch) && (i === 0 || !/[а-яА-ЯёЁa-zA-Z_]/.test(code[i - 1]))) {
+                    let j = i;
+                    while (j < len && /[0-9.]/.test(code[j])) j++;
+                    result += `<span class="bsl-num">${escapeHtml(code.slice(i, j))}</span>`;
+                    i = j;
+                    continue;
+                }
+
+                result += escapeHtml(ch);
+                i++;
+            }
+
+            return result;
+        }
+
+        // =========================================================================
+        // 4. ГЕНЕРАТОРЫ ИНТЕРАКТИВНЫХ МИНИ-МАКЕТОВ 1С:ТАКСИ
+        // =========================================================================
+        function renderMockupHTML(type) {
+            if (!type) return '';
+
+            if (type === 'task2') {
+                const empName = mockupState.task2.selectedEmp;
+                const emp = MOCK_EMPLOYEES[empName];
+                const isCollapsed = mockupState.task2.collapsed;
+                return `
+                <div class="mt-4 rounded-xl border-2 border-amber-300/80 dark:border-amber-500/40 bg-amber-50/40 dark:bg-slate-950/80 overflow-hidden shadow-xs">
+                    <!-- Заголовок окна 1С:Такси -->
+                    <div class="px-3.5 py-2 bg-gradient-to-r from-amber-300 to-yellow-300 dark:from-amber-600/40 dark:to-yellow-600/30 border-b border-amber-300 dark:border-amber-500/30 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-bold">1С:Такси</span>
+                            <span class="text-xs font-bold text-slate-900 dark:text-amber-200">Интерактивный макет: Документ «Тест» (Свёртываемая группа)</span>
+                        </div>
+                        <span class="text-[11px] text-slate-700 dark:text-slate-300 hidden sm:inline">Кликните по группе или смените сотрудника</span>
+                    </div>
+                    <div class="p-4 space-y-3 bg-white dark:bg-slate-900/90 text-xs">
+                        <!-- Поле выбора Сотрудника -->
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <label class="w-32 font-medium text-slate-600 dark:text-slate-300 shrink-0">Сотрудник:</label>
+                            <select onchange="updateTask2Emp(this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-amber-400 bg-amber-50/50 dark:bg-slate-800 dark:border-amber-500/60 text-slate-900 dark:text-white font-medium focus:outline-none">
+                                ${Object.keys(MOCK_EMPLOYEES).map(name => `<option value="${name}" ${name === empName ? 'selected' : ''}>${name}</option>`).join('')}
+                            </select>
+                        </div>
+
+                        <!-- Свёртываемая группа -->
+                        <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 overflow-hidden">
+                            <button type="button" onclick="toggleTask2Collapse()" class="w-full px-3 py-2 flex items-center justify-between text-left font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+                                <span class="flex items-center gap-1.5">
+                                    <span class="inline-block transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}">▾</span>
+                                    <span>Персональные данные сотрудника</span>
+                                    <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-normal bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Поведение = Свертываемая</span>
+                                </span>
+                                <span class="text-[11px] text-slate-500">${isCollapsed ? 'Развернуть' : 'Свернуть'}</span>
+                            </button>
+                            <div class="${isCollapsed ? 'hidden' : 'p-3 pt-2 border-t border-slate-200/80 dark:border-slate-700/80 grid grid-cols-1 sm:grid-cols-2 gap-3'}">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-slate-500 dark:text-slate-400 w-28 shrink-0">Дата рождения:</span>
+                                    <span class="px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono font-semibold text-emerald-700 dark:text-emerald-400 flex-1">${emp.birth}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">Пол:</span>
+                                    <span class="px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-semibold text-emerald-700 dark:text-emerald-400 flex-1">${emp.gender}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            if (type === 'task3') {
+                const empName = mockupState.task3.selectedEmp;
+                const emp = MOCK_EMPLOYEES[empName];
+                const tip = mockupState.task3.activeTooltip;
+                return `
+                <div class="mt-4 rounded-xl border-2 border-amber-300/80 dark:border-amber-500/40 bg-amber-50/40 dark:bg-slate-950/80 overflow-hidden shadow-xs">
+                    <div class="px-3.5 py-2 bg-gradient-to-r from-amber-300 to-yellow-300 dark:from-amber-600/40 dark:to-yellow-600/30 border-b border-amber-300 dark:border-amber-500/30 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-bold">1С:Такси</span>
+                            <span class="text-xs font-bold text-slate-900 dark:text-amber-200">Интерактивный макет: Всплывающие данные (Адрес и Телефон)</span>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-3 bg-white dark:bg-slate-900/90 text-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <label class="w-32 font-medium text-slate-600 dark:text-slate-300 shrink-0">Сотрудник:</label>
+                            <select onchange="updateTask3Emp(this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-amber-400 bg-amber-50/50 dark:bg-slate-800 dark:border-amber-500/60 text-slate-900 dark:text-white font-medium focus:outline-none">
+                                ${Object.keys(MOCK_EMPLOYEES).map(name => `<option value="${name}" ${name === empName ? 'selected' : ''}>${name}</option>`).join('')}
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <!-- Поле Адрес с кнопкой всплывающей подсказки -->
+                            <div class="relative">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-slate-500 dark:text-slate-400">Адрес <span class="text-[10px] text-amber-600 dark:text-amber-400">(Всплывающая)</span>:</span>
+                                    <button type="button" onclick="toggleTask3Tooltip('address')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300 text-[10px] font-semibold cursor-pointer">
+                                        <span>💬 Подсказка</span>
+                                    </button>
+                                </div>
+                                <div onclick="toggleTask3Tooltip('address')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 truncate cursor-pointer" title="${emp.address}">
+                                    ${emp.address}
+                                </div>
+                                ${tip === 'address' ? `
+                                <div class="mt-1.5 p-2 rounded-lg bg-amber-100 dark:bg-amber-900/90 border border-amber-400 text-slate-900 dark:text-amber-100 shadow-md text-[11px] flex items-start justify-between gap-2">
+                                    <span><strong>Всплывающая подсказка 1С:</strong> ${emp.address}</span>
+                                    <button type="button" onclick="toggleTask3Tooltip(null)" class="font-bold text-slate-600 dark:text-amber-300 cursor-pointer">×</button>
+                                </div>` : ''}
+                            </div>
+
+                            <!-- Поле Телефон с кнопкой всплывающей подсказки -->
+                            <div class="relative">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-slate-500 dark:text-slate-400">Телефон <span class="text-[10px] text-amber-600 dark:text-amber-400">(Всплывающая)</span>:</span>
+                                    <button type="button" onclick="toggleTask3Tooltip('phone')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300 text-[10px] font-semibold cursor-pointer">
+                                        <span>💬 Подсказка</span>
+                                    </button>
+                                </div>
+                                <div onclick="toggleTask3Tooltip('phone')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 font-mono text-slate-700 dark:text-slate-200 cursor-pointer" title="${emp.phone}">
+                                    ${emp.phone}
+                                </div>
+                                ${tip === 'phone' ? `
+                                <div class="mt-1.5 p-2 rounded-lg bg-amber-100 dark:bg-amber-900/90 border border-amber-400 text-slate-900 dark:text-amber-100 shadow-md text-[11px] flex items-start justify-between gap-2">
+                                    <span><strong>Всплывающая подсказка 1С:</strong> Контактный телефон: ${emp.phone}</span>
+                                    <button type="button" onclick="toggleTask3Tooltip(null)" class="font-bold text-slate-600 dark:text-amber-300 cursor-pointer">×</button>
+                                </div>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            if (type === 'task6') {
+                const rows = mockupState.task6.rows;
+                return `
+                <div class="mt-4 rounded-xl border-2 border-amber-300/80 dark:border-amber-500/40 bg-amber-50/40 dark:bg-slate-950/80 overflow-hidden shadow-xs">
+                    <div class="px-3.5 py-2 bg-gradient-to-r from-amber-300 to-yellow-300 dark:from-amber-600/40 dark:to-yellow-600/30 border-b border-amber-300 dark:border-amber-500/30 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-bold">1С:Такси</span>
+                            <span class="text-xs font-bold text-slate-900 dark:text-amber-200">Интерактивный макет: ТЧ «Работники» + Условное оформление</span>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-3 bg-white dark:bg-slate-900/90 text-xs">
+                        <!-- Панель добавления сотрудника в ТЧ -->
+                        <div class="flex flex-wrap items-center gap-2 bg-slate-50 dark:bg-slate-800/70 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
+                            <select onchange="mockupState.task6.newEmp = this.value" class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+                                ${Object.keys(MOCK_EMPLOYEES).map(name => `<option value="${name}" ${name === mockupState.task6.newEmp ? 'selected' : ''}>${name} (${MOCK_EMPLOYEES[name].dept})</option>`).join('')}
+                            </select>
+                            <button type="button" onclick="addTask6Row()" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 font-semibold transition-colors cursor-pointer">
+                                + Добавить в ТЧ
+                            </button>
+                        </div>
+
+                        <!-- Таблица Работники -->
+                        <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                                        <th class="py-2 px-2.5 w-10">№</th>
+                                        <th class="py-2 px-2.5">Сотрудник</th>
+                                        <th class="py-2 px-2.5">Подразделение</th>
+                                        <th class="py-2 px-2.5">Должность</th>
+                                        <th class="py-2 px-2.5 w-10"></th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                    ${rows.map((r, idx) => {
+                                        const isAdmin = r.dept === 'АдминистрацияБП';
+                                        const rowClass = isAdmin
+                                            ? 'bg-sky-100 dark:bg-sky-900/50 text-sky-950 dark:text-sky-100 font-medium'
+                                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300';
+                                        return `
+                                        <tr class="${rowClass} transition-colors">
+                                            <td class="py-2 px-2.5 font-mono">${idx + 1}</td>
+                                            <td class="py-2 px-2.5">${r.emp}</td>
+                                            <td class="py-2 px-2.5">
+                                                <span class="inline-flex items-center gap-1">
+                                                    ${r.dept}
+                                                    ${isAdmin ? '<span class="px-1.5 py-0.2 rounded text-[10px] bg-sky-200 dark:bg-sky-700 text-sky-900 dark:text-sky-100 font-semibold">Голубой фон</span>' : ''}
+                                                </span>
+                                            </td>
+                                            <td class="py-2 px-2.5">${r.pos}</td>
+                                            <td class="py-2 px-2.5 text-right">
+                                                <button type="button" onclick="removeTask6Row(${idx})" class="text-slate-400 hover:text-rose-500 font-bold cursor-pointer" title="Удалить строку">×</button>
+                                            </td>
+                                        </tr>`;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                            Сотрудники подразделения <strong>«АдминистрацияБП»</strong> автоматически подсвечиваются голубым цветом за счёт условного оформления формы.
+                        </p>
+                    </div>
+                </div>`;
+            }
+
+            if (type === 'task11') {
+                const onlyWorkers = mockupState.task11.onlyWorkers;
+                const activeTab = onlyWorkers ? 'workers' : mockupState.task11.activeTab;
+                return `
+                <div class="mt-4 rounded-xl border-2 border-amber-300/80 dark:border-amber-500/40 bg-amber-50/40 dark:bg-slate-950/80 overflow-hidden shadow-xs">
+                    <div class="px-3.5 py-2 bg-gradient-to-r from-amber-300 to-yellow-300 dark:from-amber-600/40 dark:to-yellow-600/30 border-b border-amber-300 dark:border-amber-500/30 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-bold">1С:Такси</span>
+                            <span class="text-xs font-bold text-slate-900 dark:text-amber-200">Интерактивный макет: Переключение страниц флажком</span>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-3 bg-white dark:bg-slate-900/90 text-xs">
+                        <!-- Флажок Только Работники -->
+                        <label class="inline-flex items-center gap-2.5 px-3 py-2 rounded-lg bg-amber-50 dark:bg-slate-800 border border-amber-300 dark:border-amber-500/40 cursor-pointer select-none">
+                            <input type="checkbox" ${onlyWorkers ? 'checked' : ''} onchange="toggleTask11Checkbox(this.checked)" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
+                            <span class="font-bold text-slate-900 dark:text-white">Только Работники</span>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400">(Объект.ТолькоРаботники = ${onlyWorkers ? 'Истина' : 'Ложь'})</span>
+                        </label>
+
+                        <!-- Панель вкладок 1С -->
+                        <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+                            <div class="flex items-center bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-2 pt-2 gap-1">
+                                <button type="button" onclick="setTask11Tab('workers')" class="px-3.5 py-1.5 rounded-t-lg font-semibold transition-colors cursor-pointer ${activeTab === 'workers' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-amber-300 border-t-2 border-amber-400' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'}">
+                                    Работники
+                                </button>
+                                ${!onlyWorkers ? `
+                                <button type="button" onclick="setTask11Tab('goods')" class="px-3.5 py-1.5 rounded-t-lg font-semibold transition-colors cursor-pointer ${activeTab === 'goods' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-amber-300 border-t-2 border-amber-400' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'}">
+                                    Товары
+                                </button>` : `
+                                <span class="px-3 py-1.5 text-[11px] italic text-slate-400">Вкладка «Товары» скрыта (Видимость = Ложь)</span>
+                                `}
+                            </div>
+                            <div class="p-3 bg-white dark:bg-slate-900">
+                                ${activeTab === 'workers' ? `
+                                <div class="text-slate-600 dark:text-slate-300 space-y-1">
+                                    <div class="font-semibold text-slate-800 dark:text-slate-200">Табличная часть «Работники»</div>
+                                    <div class="p-2 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 font-mono text-[11px]">
+                                        1. Иванова А.С. — Главный бухгалтер<br>
+                                        2. Петров Д.О. — Программист 1С
+                                    </div>
+                                </div>` : `
+                                <div class="text-slate-600 dark:text-slate-300 space-y-1">
+                                    <div class="font-semibold text-slate-800 dark:text-slate-200">Табличная часть «Товары»</div>
+                                    <div class="p-2 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 font-mono text-[11px]">
+                                        1. Ноутбук ASUS VivoBook 15 — 2 шт.<br>
+                                        2. Монитор Samsung 27" — 1 шт.
+                                    </div>
+                                </div>`}
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            if (type === 'task13') {
+                const selIdx = mockupState.task13.selectedIndex;
+                const selectedItem = MOCK_GOODS[selIdx];
+                return `
+                <div class="mt-4 rounded-xl border-2 border-amber-300/80 dark:border-amber-500/40 bg-amber-50/40 dark:bg-slate-950/80 overflow-hidden shadow-xs">
+                    <div class="px-3.5 py-2 bg-gradient-to-r from-amber-300 to-yellow-300 dark:from-amber-600/40 dark:to-yellow-600/30 border-b border-amber-300 dark:border-amber-500/30 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-bold">1С:Такси</span>
+                            <span class="text-xs font-bold text-slate-900 dark:text-amber-200">Интерактивный макет: Форма списка «Товары» + Остаток</span>
+                        </div>
+                        <span class="text-[11px] text-slate-700 dark:text-slate-300 hidden sm:inline">Кликните по строке товара</span>
+                    </div>
+                    <div class="p-4 space-y-3 bg-white dark:bg-slate-900/90 text-xs">
+                        <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                                        <th class="py-2 px-3 w-24">Код</th>
+                                        <th class="py-2 px-3">Наименование</th>
+                                        <th class="py-2 px-3 w-28">Артикул</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                    ${MOCK_GOODS.map((g, i) => `
+                                    <tr onclick="selectTask13Row(${i})" class="cursor-pointer transition-colors ${i === selIdx ? 'bg-amber-200/80 dark:bg-amber-500/30 text-slate-950 dark:text-white font-semibold' : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'}">
+                                        <td class="py-2 px-3 font-mono">${g.code}</td>
+                                        <td class="py-2 px-3">${g.name}</td>
+                                        <td class="py-2 px-3 font-mono text-slate-500 dark:text-slate-400">${g.article}</td>
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- Нижняя панель остатков -->
+                        <div class="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <span class="text-slate-500 dark:text-slate-400">Выбранный товар: </span>
+                                <strong class="text-slate-900 dark:text-white">${selectedItem.name}</strong>
+                            </div>
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md ${selectedItem.stock > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300'} font-bold">
+                                <span>Количество на складе:</span>
+                                <span class="font-mono text-sm">${selectedItem.stock} ${selectedItem.unit}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            if (type === 'task14') {
+                const selIdx = mockupState.task14.selectedIndex;
+                const selectedService = MOCK_SERVICES[selIdx];
+                return `
+                <div class="mt-4 rounded-xl border-2 border-amber-300/80 dark:border-amber-500/40 bg-amber-50/40 dark:bg-slate-950/80 overflow-hidden shadow-xs">
+                    <div class="px-3.5 py-2 bg-gradient-to-r from-amber-300 to-yellow-300 dark:from-amber-600/40 dark:to-yellow-600/30 border-b border-amber-300 dark:border-amber-500/30 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-bold">1С:Такси</span>
+                            <span class="text-xs font-bold text-slate-900 dark:text-amber-200">Интерактивный макет: Форма списка «Услуги» + СрезПоследних</span>
+                        </div>
+                        <span class="text-[11px] text-slate-700 dark:text-slate-300 hidden sm:inline">Кликните по услуге</span>
+                    </div>
+                    <div class="p-4 space-y-3 bg-white dark:bg-slate-900/90 text-xs">
+                        <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                                        <th class="py-2 px-3 w-24">Код</th>
+                                        <th class="py-2 px-3">Наименование услуги</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                    ${MOCK_SERVICES.map((s, i) => `
+                                    <tr onclick="selectTask14Row(${i})" class="cursor-pointer transition-colors ${i === selIdx ? 'bg-amber-200/80 dark:bg-amber-500/30 text-slate-950 dark:text-white font-semibold' : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'}">
+                                        <td class="py-2 px-3 font-mono">${s.code}</td>
+                                        <td class="py-2 px-3">${s.name}</td>
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- Нижняя панель актуальной стоимости -->
+                        <div class="p-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="text-slate-600 dark:text-slate-300">
+                                Срез цен на <span class="font-mono font-semibold">${selectedService.date}</span>
+                            </div>
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-indigo-100 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-200 font-bold">
+                                <span>Актуальная стоимость:</span>
+                                <span class="font-mono text-sm">${selectedService.price.toLocaleString('ru-RU')} ₽</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            if (type === 'task17') {
+                const pos = mockupState.task17.selectedPosition;
+                const msgs = mockupState.task17.messages;
+                return `
+                <div class="mt-4 rounded-xl border-2 border-amber-300/80 dark:border-amber-500/40 bg-amber-50/40 dark:bg-slate-950/80 overflow-hidden shadow-xs">
+                    <div class="px-3.5 py-2 bg-gradient-to-r from-amber-300 to-yellow-300 dark:from-amber-600/40 dark:to-yellow-600/30 border-b border-amber-300 dark:border-amber-500/30 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-bold">1С:Такси</span>
+                            <span class="text-xs font-bold text-slate-900 dark:text-amber-200">Интерактивный макет: Список «Сотрудники» + Сообщить()</span>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-3 bg-white dark:bg-slate-900/90 text-xs">
+                        <!-- Поле ВыбраннаяДолжность в верхней части формы -->
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-amber-50/70 dark:bg-slate-800/80 p-2.5 rounded-lg border border-amber-300 dark:border-amber-500/40">
+                            <label class="font-bold text-slate-800 dark:text-slate-200 shrink-0">Выбранная должность:</label>
+                            <select onchange="updateTask17Position(this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium">
+                                <option value="">— Выберите должность —</option>
+                                <option value="Программист 1С" ${pos === 'Программист 1С' ? 'selected' : ''}>Программист 1С</option>
+                                <option value="Бухгалтер" ${pos === 'Бухгалтер' ? 'selected' : ''}>Бухгалтер</option>
+                                <option value="Менеджер по продажам" ${pos === 'Менеджер по продажам' ? 'selected' : ''}>Менеджер по продажам</option>
+                                <option value="Системный администратор" ${pos === 'Системный администратор' ? 'selected' : ''}>Системный администратор (нет сотрудников)</option>
+                            </select>
+                        </div>
+
+                        <!-- Таблица списка сотрудников -->
+                        <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700 max-h-44 overflow-y-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                                        <th class="py-1.5 px-2.5">Код</th>
+                                        <th class="py-1.5 px-2.5">Наименование</th>
+                                        <th class="py-1.5 px-2.5">Должность</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                    ${MOCK_STAFF_LIST.map(s => {
+                                        const match = pos && s.position === pos;
+                                        return `
+                                        <tr class="${match ? 'bg-emerald-100/80 dark:bg-emerald-500/20 font-semibold text-emerald-950 dark:text-emerald-200' : 'text-slate-700 dark:text-slate-300'}">
+                                            <td class="py-1.5 px-2.5 font-mono">${s.code}</td>
+                                            <td class="py-1.5 px-2.5">${s.name}</td>
+                                            <td class="py-1.5 px-2.5">${s.position}</td>
+                                        </tr>`;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Нижняя панель сообщений 1С -->
+                        <div class="rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 overflow-hidden">
+                            <div class="px-3 py-1.5 bg-slate-200/80 dark:bg-slate-800 border-b border-slate-300 dark:border-slate-700 flex items-center justify-between">
+                                <span class="font-bold text-slate-700 dark:text-slate-300 text-[11px]">Окно сообщений 1С:Предприятие</span>
+                                ${msgs.length > 0 ? `<button type="button" onclick="clearTask17Messages()" class="text-[11px] text-slate-500 hover:text-rose-500 cursor-pointer">Очистить</button>` : ''}
+                            </div>
+                            <div class="p-2.5 space-y-1 font-mono text-[11px] min-h-[44px]">
+                                ${msgs.length === 0
+                                    ? '<span class="text-slate-400 italic">Выберите должность выше, чтобы сработал обработчик ВыбраннаяДолжностьПриИзменении...</span>'
+                                    : msgs.map(m => `<div class="flex items-center gap-1.5 text-slate-800 dark:text-slate-200"><span class="text-amber-500 font-bold">ⓘ</span><span>${m}</span></div>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            return '';
+        }
+
+        // Обработчики интерактивных мини-макетов
+        function refreshCardMockup(id) {
+            const item = STUDY_ITEMS.find(x => x.id === id);
+            const target = document.getElementById(`mockup-slot-${id}`);
+            if (item && target) {
+                target.innerHTML = renderMockupHTML(item.mockupType);
+            }
+        }
+
+        function updateTask2Emp(val) {
+            mockupState.task2.selectedEmp = val;
+            refreshCardMockup(2);
+        }
+        function toggleTask2Collapse() {
+            mockupState.task2.collapsed = !mockupState.task2.collapsed;
+            refreshCardMockup(2);
+        }
+        function updateTask3Emp(val) {
+            mockupState.task3.selectedEmp = val;
+            mockupState.task3.activeTooltip = null;
+            refreshCardMockup(3);
+        }
+        function toggleTask3Tooltip(field) {
+            mockupState.task3.activeTooltip = mockupState.task3.activeTooltip === field ? null : field;
+            refreshCardMockup(3);
+        }
+        function addTask6Row() {
+            const name = mockupState.task6.newEmp;
+            const emp = MOCK_EMPLOYEES[name];
+            if (emp) {
+                mockupState.task6.rows.push({ emp: name, dept: emp.dept, pos: emp.pos });
+                refreshCardMockup(6);
+            }
+        }
+        function removeTask6Row(idx) {
+            mockupState.task6.rows.splice(idx, 1);
+            refreshCardMockup(6);
+        }
+        function toggleTask11Checkbox(checked) {
+            mockupState.task11.onlyWorkers = checked;
+            if (checked) mockupState.task11.activeTab = 'workers';
+            refreshCardMockup(11);
+        }
+        function setTask11Tab(tab) {
+            mockupState.task11.activeTab = tab;
+            refreshCardMockup(11);
+        }
+        function selectTask13Row(idx) {
+            mockupState.task13.selectedIndex = idx;
+            refreshCardMockup(13);
+        }
+        function selectTask14Row(idx) {
+            mockupState.task14.selectedIndex = idx;
+            refreshCardMockup(14);
+        }
+        function updateTask17Position(pos) {
+            mockupState.task17.selectedPosition = pos;
+            if (!pos) {
+                mockupState.task17.messages = [];
+            } else {
+                const matched = MOCK_STAFF_LIST.filter(s => s.position === pos);
+                mockupState.task17.messages = matched.length > 0
+                    ? matched.map(s => s.name)
+                    : ['Сотрудники на данной должности не найдены.'];
+            }
+            refreshCardMockup(17);
+        }
+        function clearTask17Messages() {
+            mockupState.task17.messages = [];
+            refreshCardMockup(17);
+        }
+
+        // =========================================================================
+        // 5. РЕНДЕРИНГ КАРТОЧЕК, ОГЛАВЛЕНИЯ И ФИЛЬТРАЦИЯ
+        // =========================================================================
+        function matchesFilterAndSearch(item) {
+            // Проверка вкладки фильтра
+            if (appState.filter === 'practice' && item.section !== 'practice') return false;
+            if (appState.filter === 'theory' && item.section !== 'theory') return false;
+            if (appState.filter === 'bookmarks' && !appState.bookmarks.has(item.id)) return false;
+
+            // Проверка живого поиска
+            const q = appState.searchQuery.trim().toLowerCase();
+            if (!q) return true;
+
+            const codeText = (item.codeBlocks || []).map(cb => cb.code).join(' ');
+            const stepsText = [...(item.steps || []), ...(item.afterSteps || [])].join(' ');
+            const searchable = [
+                item.badge,
+                item.shortTitle,
+                item.question,
+                ...(item.tags || []),
+                stepsText,
+                item.answerHtml || '',
+                codeText
+            ].join(' ').replace(/<[^>]+>/g, ' ').toLowerCase();
+
+            return searchable.includes(q);
+        }
+
+        function renderCards() {
+            const container = document.getElementById('cardsContainer');
+            const emptyState = document.getElementById('emptyState');
+            const filtered = STUDY_ITEMS.filter(matchesFilterAndSearch);
+
+            document.getElementById('searchResultCounter').innerHTML =
+                `Показано: <strong class="text-slate-700 dark:text-slate-200">${filtered.length}</strong> из ${STUDY_ITEMS.length}`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            let html = '';
+            let practiceHeaderRendered = false;
+            let theoryHeaderRendered = false;
+
+            filtered.forEach(item => {
+                // Заголовок Раздела 1
+                if (item.section === 'practice' && !practiceHeaderRendered) {
+                    practiceHeaderRendered = true;
+                    html += `
+                    <div id="section-practice" class="scroll-mt-24 pt-2">
+                        <div class="flex items-center gap-3">
+                            <span class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">01</span>
+                            <div>
+                                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Раздел 1. Практические задания по конфигурированию и программированию в 1С:Предприятие 8.3</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Задания 1–17 • Документы, формы, запросы, СКД, журналы, роли и права</p>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                // Заголовок Раздела 2
+                if (item.section === 'theory' && !theoryHeaderRendered) {
+                    theoryHeaderRendered = true;
+                    html += `
+                    <div id="section-theory" class="scroll-mt-24 pt-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">02</span>
+                            <div>
+                                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Раздел 2. Теоретические вопросы и мини-задачи (Вопросы 18–40)</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Вопросы 18 (1) – 40 (23) • Объекты метаданных, регистры, модули и типы данных</p>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                const isStudied = appState.studied.has(item.id);
+                const isBookmarked = appState.bookmarks.has(item.id);
+                const isHiddenBySelfCheck = appState.selfCheckMode && !appState.revealedInSelfCheck.has(item.id);
+
+                // Формирование блоков кода с подсветкой синтаксиса
+                const codeBlocksHtml = (item.codeBlocks || []).map((cb, idx) => {
+                    const codeId = `code-${item.id}-${idx}`;
+                    return `
+                    <div class="mt-3 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/90 bg-slate-50 dark:bg-[#0d1117]">
+                        <div class="px-3.5 py-2 bg-slate-100/90 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700/90 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300">BSL</span>
+                                <span class="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">${cb.title}</span>
+                            </div>
+                            <button type="button" onclick="copyCodeBlock('${codeId}', this)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-amber-50 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition-colors shrink-0 cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                <span>Копировать код</span>
+                            </button>
+                        </div>
+                        <pre class="p-3.5 sm:p-4 overflow-x-auto text-xs sm:text-[13px] leading-relaxed font-mono text-slate-800 dark:text-slate-200"><code id="${codeId}">${highlightBSL(cb.code)}</code></pre>
+                    </div>`;
+                }).join('');
+
+                // Сборка содержимого решения
+                let solutionBody = '';
+                if (item.steps) {
+                    solutionBody += `<div class="space-y-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                        ${item.steps.map(s => `<p>${s}</p>`).join('')}
+                    </div>`;
+                }
+                solutionBody += codeBlocksHtml;
+                if (item.afterSteps) {
+                    solutionBody += `<div class="mt-3 space-y-1.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+                        ${item.afterSteps.map(s => `<p>${s}</p>`).join('')}
+                    </div>`;
+                }
+                if (item.answerHtml) {
+                    solutionBody += `<div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">${item.answerHtml}</div>`;
+                }
+                if (item.mockupType) {
+                    solutionBody += `<div id="mockup-slot-${item.id}">${renderMockupHTML(item.mockupType)}</div>`;
+                }
+
+                // Карточка задания / вопроса
+                html += `
+                <article id="card-${item.id}" class="scroll-mt-24 bg-white dark:bg-slate-900 rounded-2xl border ${isStudied ? 'border-emerald-300/90 dark:border-emerald-700/60' : 'border-slate-200 dark:border-slate-800'} p-5 sm:p-6 shadow-xs transition-all">
+                    <!-- Шапка карточки: номер, теги, кнопки Изучено / В закладки -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${item.section === 'practice' ? 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-indigo-100 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-300'}">
+                                ${item.badge}
+                            </span>
+                            ${item.mockupType ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300">✨ Интерактивный макет</span>` : ''}
+                            <div class="hidden sm:flex flex-wrap items-center gap-1">
+                                ${(item.tags || []).slice(0, 3).map(t => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">#${t}</span>`).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Кнопки статуса карточки -->
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="toggleBookmark(${item.id})" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${isBookmarked ? 'bg-amber-100 border-amber-300 text-amber-900 dark:bg-amber-500/20 dark:border-amber-500/40 dark:text-amber-300' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-300'}" title="Добавить в список повторения">
+                                <svg class="w-4 h-4 ${isBookmarked ? 'text-amber-500 fill-amber-500' : 'text-slate-400'}" fill="${isBookmarked ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+                                <span class="hidden sm:inline">${isBookmarked ? 'В закладках' : 'Повторить'}</span>
+                            </button>
+
+                            <button type="button" onclick="toggleStudied(${item.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${isStudied ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs' : 'bg-slate-50 hover:bg-emerald-50 border-slate-200 text-slate-700 hover:text-emerald-700 hover:border-emerald-300 dark:bg-slate-800 dark:hover:bg-emerald-950/50 dark:border-slate-700 dark:text-slate-300 dark:hover:text-emerald-300'}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                <span>${isStudied ? 'Изучено' : 'Отметить изученным'}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Текст вопроса / формулировка задания -->
+                    <h3 class="mt-3.5 text-base sm:text-[17px] font-bold text-slate-900 dark:text-white leading-snug">
+                        ${item.question}
+                    </h3>
+
+                    <!-- Блок решения (сворачивается в режиме самопроверки) -->
+                    <div class="mt-4">
+                        ${isHiddenBySelfCheck ? `
+                        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-indigo-300 dark:border-indigo-700/70 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                                <span class="text-base">🔒</span>
+                                <span>Решение скрыто в режиме самопроверки. Попробуйте сформулировать ответ самостоятельно!</span>
+                            </div>
+                            <button type="button" onclick="revealSelfCheckItem(${item.id})" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition-colors cursor-pointer shadow-xs">
+                                Показать решение
+                            </button>
+                        </div>` : `
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                                    ${item.section === 'practice' ? '✔ Решение:' : '✔ Ответ:'}
+                                </span>
+                                ${appState.selfCheckMode ? `
+                                <button type="button" onclick="hideSelfCheckItem(${item.id})" class="text-xs text-slate-400 hover:text-indigo-500 cursor-pointer">
+                                    Свернуть решение
+                                </button>` : ''}
+                            </div>
+                            ${solutionBody}
+                        </div>`}
+                    </div>
+                </article>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function renderTOC() {
+            const practiceItems = STUDY_ITEMS.filter(i => i.section === 'practice');
+            const theoryItems = STUDY_ITEMS.filter(i => i.section === 'theory');
+
+            const buildGroup = (title, items) => `
+                <div>
+                    <div class="px-2 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">${title}</div>
+                    <ul class="space-y-0.5">
+                        ${items.map(item => {
+                            const isStudied = appState.studied.has(item.id);
+                            const isBookmarked = appState.bookmarks.has(item.id);
+                            return `
+                            <li>
+                                <button type="button" onclick="navigateToCard(${item.id})" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors group cursor-pointer">
+                                    <span class="w-2 h-2 rounded-full shrink-0 ${isStudied ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700 group-hover:bg-amber-400'}"></span>
+                                    <span class="font-mono font-semibold text-slate-500 dark:text-slate-400 shrink-0">${item.id}.</span>
+                                    <span class="truncate flex-1 ${isStudied ? 'text-slate-500 dark:text-slate-400' : 'text-slate-700 dark:text-slate-200 font-medium'}">${item.shortTitle}</span>
+                                    ${isBookmarked ? '<span class="text-amber-500 text-[11px] shrink-0">★</span>' : ''}
+                                </button>
+                            </li>`;
+                        }).join('')}
+                    </ul>
+                </div>`;
+
+            const tocHtml = buildGroup('Практика 1С (1–17)', practiceItems) + buildGroup('Теория и мини-задачи (18–40)', theoryItems);
+            document.getElementById('desktopTocContent').innerHTML = tocHtml;
+            document.getElementById('mobileTocContent').innerHTML = tocHtml;
+        }
+
+        function updateProgressUI() {
+            const total = STUDY_ITEMS.length;
+            const count = appState.studied.size;
+            const pct = Math.round((count / total) * 100);
+
+            document.getElementById('headerProgressText').textContent = `${count} из ${total}`;
+            document.getElementById('headerProgressPct').textContent = `${pct}%`;
+            document.getElementById('headerProgressBar').style.width = `${pct}%`;
+
+            document.getElementById('heroProgressText').textContent = `Изучено ${count} из ${total}`;
+            document.getElementById('heroProgressCircle').textContent = `${pct}%`;
+            document.getElementById('sidebarStatText').textContent = `${count} / ${total}`;
+            document.getElementById('bookmarkCountBadge').textContent = appState.bookmarks.size;
+        }
+
+        // =========================================================================
+        // 6. ПОЛЬЗОВАТЕЛЬСКИЕ ДЕЙСТВИЯ И УТИЛИТЫ
+        // =========================================================================
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs sm:text-sm font-medium shadow-xl border border-slate-700 transform transition-all duration-300 translate-y-2 opacity-0';
+            toast.innerHTML = `<span class="text-emerald-400 font-bold">✓</span><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2400);
+        }
+
+        function copyCodeBlock(codeElementId, btnEl) {
+            const codeEl = document.getElementById(codeElementId);
+            if (!codeEl) return;
+            const rawText = codeEl.textContent;
+
+            // Используем document.execCommand('copy') с резервной поддержкой для стабильной работы в iframe
+            const textarea = document.createElement('textarea');
+            textarea.value = rawText;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Код 1С скопирован в буфер обмена!');
+                if (btnEl) {
+                    const origHtml = btnEl.innerHTML;
+                    btnEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold">✓ Скопировано</span>`;
+                    setTimeout(() => { btnEl.innerHTML = origHtml; }, 1600);
+                }
+            } catch (err) {
+                showToast('Не удалось скопировать код');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        function toggleStudied(id) {
+            if (appState.studied.has(id)) {
+                appState.studied.delete(id);
+            } else {
+                appState.studied.add(id);
+                showToast(`Задание №${id} отмечено как изученное`);
+            }
+            saveState();
+            updateProgressUI();
+            renderTOC();
+            renderCards();
+        }
+
+        function toggleBookmark(id) {
+            if (appState.bookmarks.has(id)) {
+                appState.bookmarks.delete(id);
+                showToast(`Убрано из списка повторения`);
+            } else {
+                appState.bookmarks.add(id);
+                showToast(`Добавлено во вкладку «Повторить»`);
+            }
+            saveState();
+            updateProgressUI();
+            renderTOC();
+            renderCards();
+        }
+
+        function toggleSelfCheckMode() {
+            appState.selfCheckMode = !appState.selfCheckMode;
+            appState.revealedInSelfCheck.clear();
+
+            const btn = document.getElementById('selfCheckBtn');
+            const badge = document.getElementById('selfCheckBadge');
+            const banner = document.getElementById('selfCheckBanner');
+
+            if (appState.selfCheckMode) {
+                btn.className = 'inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 shadow-sm';
+                document.getElementById('selfCheckIcon').classList.remove('text-indigo-600', 'dark:text-indigo-400');
+                document.getElementById('selfCheckIcon').classList.add('text-white');
+                badge.className = 'px-1.5 py-0.5 text-[10px] rounded-md bg-white/20 text-white';
+                badge.textContent = 'ВКЛ';
+                banner.classList.remove('hidden');
+                showToast('Режим самопроверки включён: решения свёрнуты');
+            } else {
+                btn.className = 'inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700';
+                document.getElementById('selfCheckIcon').classList.add('text-indigo-600', 'dark:text-indigo-400');
+                document.getElementById('selfCheckIcon').classList.remove('text-white');
+                badge.className = 'px-1.5 py-0.5 text-[10px] rounded-md bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+                badge.textContent = 'ВЫКЛ';
+                banner.classList.add('hidden');
+                showToast('Все решения снова развёрнуты');
+            }
+            renderCards();
+        }
+
+        function revealSelfCheckItem(id) {
+            appState.revealedInSelfCheck.add(id);
+            renderCards();
+        }
+
+        function hideSelfCheckItem(id) {
+            appState.revealedInSelfCheck.delete(id);
+            renderCards();
+        }
+
+        function setFilter(filterKey) {
+            appState.filter = filterKey;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-filter') === filterKey;
+                if (isActive) {
+                    btn.className = 'filter-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-slate-900 text-white dark:bg-amber-400 dark:text-slate-950 shadow-xs';
+                } else {
+                    btn.className = 'filter-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700';
+                }
+            });
+            renderCards();
+        }
+
+        function handleSearchInput() {
+            const input = document.getElementById('searchInput');
+            appState.searchQuery = input.value;
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (appState.searchQuery.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderCards();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('searchInput');
+            input.value = '';
+            appState.searchQuery = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            renderCards();
+        }
+
+        function resetAllFilters() {
+            clearSearch();
+            setFilter('all');
+        }
+
+        function navigateToCard(id) {
+            toggleMobileDrawer(false);
+            // Если карточка скрыта текущим фильтром или поиском, сбрасываем их для гарантированного перехода
+            const targetItem = STUDY_ITEMS.find(x => x.id === id);
+            if (targetItem && !matchesFilterAndSearch(targetItem)) {
+                resetAllFilters();
+            }
+            setTimeout(() => {
+                const el = document.getElementById(`card-${id}`);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    el.classList.remove('card-highlight');
+                    void el.offsetWidth;
+                    el.classList.add('card-highlight');
+                }
+            }, 40);
+        }
+
+        function jumpToSection(sectionId) {
+            if (appState.filter !== 'all' || appState.searchQuery) {
+                resetAllFilters();
+            }
+            setTimeout(() => {
+                const el = document.getElementById(sectionId);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 40);
+        }
+
+        function toggleMobileDrawer(open) {
+            const drawer = document.getElementById('mobileDrawer');
+            const overlay = document.getElementById('mobileDrawerOverlay');
+            if (open) {
+                overlay.classList.remove('hidden');
+                drawer.classList.remove('-translate-x-full');
+            } else {
+                overlay.classList.add('hidden');
+                drawer.classList.add('-translate-x-full');
+            }
+        }
+
+        // Двухшаговое подтверждение сброса прогресса без использования confirm()
+        function promptResetProgress() {
+            const wrap = document.getElementById('resetProgressWrap');
+            wrap.innerHTML = `
+                <span class="text-xs text-rose-600 dark:text-rose-400 font-medium">Сбросить всё?</span>
+                <button type="button" onclick="confirmResetProgress()" class="px-2 py-0.5 rounded bg-rose-600 text-white text-xs font-semibold cursor-pointer">Да</button>
+                <button type="button" onclick="cancelResetProgress()" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer">Нет</button>
+            `;
+        }
+
+        function confirmResetProgress() {
+            appState.studied.clear();
+            saveState();
+            updateProgressUI();
+            renderTOC();
+            renderCards();
+            cancelResetProgress();
+            showToast('Прогресс изучения сброшен');
+        }
+
+        function cancelResetProgress() {
+            const wrap = document.getElementById('resetProgressWrap');
+            wrap.innerHTML = `
+                <button onclick="promptResetProgress()" class="text-xs text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 underline underline-offset-2 transition-colors cursor-pointer">
+                    Сбросить прогресс
+                </button>
+            `;
+        }
+
+        // =========================================================================
+        // 7. УПРАВЛЕНИЕ ТЕМОЙ (СВЕТЛАЯ / ТЁМНАЯ) И ИНИЦИАЛИЗАЦИЯ
+        // =========================================================================
+        function initTheme() {
+            const savedTheme = localStorage.getItem(STORAGE_KEYS.theme);
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
+        }
+
+        window.addEventListener('scroll', () => {
+            const btn = document.getElementById('backToTopBtn');
+            if (window.scrollY > 450) {
+                btn.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                btn.classList.add('opacity-0', 'pointer-events-none');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            updateProgressUI();
+            renderTOC();
+            renderCards();
+        });
+    </script>
+</body>
+</html>
