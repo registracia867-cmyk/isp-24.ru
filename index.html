@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Методичка 1С:Предприятие 8.3 — Вопросы и решения (ИСП24)</title>
+    <!-- Подключение шрифтов Inter и JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        onec: {
+                            yellow: '#FFCC00',
+                            amber: '#F59E0B',
+                            red: '#D92D20',
+                            taxi: '#FFFBEB',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Пользовательская полоса прокрутки для оглавления и блоков кода */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.65);
+        }
+
+        /* Подсветка синтаксиса 1С (в стиле Конфигуратора 1С:Предприятие 8.3) */
+        .bsl-kw { color: #dc2626; font-weight: 600; }
+        .dark .bsl-kw { color: #f87171; font-weight: 600; }
+
+        .bsl-dir { color: #b45309; font-weight: 600; }
+        .dark .bsl-dir { color: #fbbf24; font-weight: 600; }
+
+        .bsl-str { color: #1d4ed8; }
+        .dark .bsl-str { color: #93c5fd; }
+
+        .bsl-qkw { color: #0369a1; font-weight: 700; }
+        .dark .bsl-qkw { color: #38bdf8; font-weight: 700; }
+
+        .bsl-qparam { color: #7c3aed; font-weight: 600; }
+        .dark .bsl-qparam { color: #c084fc; font-weight: 600; }
+
+        .bsl-com { color: #15803d; font-style: italic; }
+        .dark .bsl-com { color: #4ade80; font-style: italic; }
+
+        .bsl-num { color: #0f766e; font-weight: 500; }
+        .dark .bsl-num { color: #2dd4bf; font-weight: 500; }
+
+        /* Плавная анимация подсветки карточки при переходе из оглавления */
+        @keyframes pulseHighlight {
+            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+            70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+        .card-highlight {
+            animation: pulseHighlight 1.4s ease-out;
+            border-color: #f59e0b !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-amber-200 selection:text-slate-900 dark:selection:bg-amber-500/30 dark:selection:text-amber-200">
+
+    <!-- Всплывающее Toast-уведомление (замена alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Мобильная шторка оглавления -->
+    <div id="mobileDrawerOverlay" onclick="toggleMobileDrawer(false)" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden lg:hidden transition-opacity"></div>
+    <aside id="mobileDrawer" class="fixed top-0 left-0 bottom-0 w-80 max-w-[85vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-50 transform -translate-x-full transition-transform duration-300 lg:hidden flex flex-col">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-sm shadow-xs">1С</span>
+                <span class="font-bold text-slate-900 dark:text-white text-sm">Оглавление (40)</span>
+            </div>
+            <button onclick="toggleMobileDrawer(false)" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Закрыть меню">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div id="mobileTocContent" class="flex-1 overflow-y-auto p-3 space-y-4"></div>
+    </aside>
+
+    <!-- Верхняя закреплённая навигационная панель -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-3">
+                <!-- Левая часть: кнопка меню (моб.) + логотип -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleMobileDrawer(true)" class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="Открыть оглавление">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+                    </button>
+                    <a href="#top" class="flex items-center gap-3 min-w-0 group">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 text-slate-950 font-extrabold text-base flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform shrink-0">
+                            1С
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate">Методичка 1С:Предприятие 8.3</span>
+                                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">ИСП24</span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block">Вопросы, конфигуратор, BSL и интерактивные макеты</p>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Правая часть: Прогресс + Режим самопроверки + Тема -->
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <!-- Счётчик прогресса изучения -->
+                    <div class="hidden md:flex flex-col items-end mr-1">
+                        <div class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                            <span>Изучено <strong id="headerProgressText" class="text-slate-900 dark:text-white">0 из 40</strong></span>
+                            <span id="headerProgressPct" class="text-emerald-600 dark:text-emerald-400 font-semibold">0%</span>
+                        </div>
+                        <div class="w-36 h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mt-1">
+                            <div id="headerProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Переключатель «Режим самопроверки» -->
+                    <button id="selfCheckBtn" onclick="toggleSelfCheckMode()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700" title="Свернуть все решения, чтобы проверить себя">
+                        <svg id="selfCheckIcon" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                        <span class="hidden sm:inline">Режим самопроверки</span>
+                        <span class="sm:hidden">Проверка</span>
+                        <span id="selfCheckBadge" class="px-1.5 py-0.5 text-[10px] rounded-md bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">ВЫКЛ</span>
+                    </button>
+
+                    <!-- Переключатель темы -->
+                    <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer" aria-label="Сменить тему" title="Светлая / Тёмная тема">
+                        <!-- Иконка Солнца (для тёмной темы) -->
+                        <svg class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                        <!-- Иконка Луны (для светлой темы) -->
+                        <svg class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контейнер страницы -->
+    <div id="top" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div class="flex flex-col lg:flex-row gap-8 items-start">
+
+            <!-- Боковое оглавление (Desktop) -->
+            <aside class="hidden lg:flex flex-col w-72 xl:w-80 shrink-0 sticky top-22 max-h-[calc(100vh-6.5rem)] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Оглавление методички</h2>
+                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300" id="sidebarStatText">0 / 40</span>
+                    </div>
+                    <!-- Быстрый переход по разделам -->
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="jumpToSection('section-practice')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-100/80 hover:bg-amber-200/80 text-amber-900 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 transition-colors text-center cursor-pointer">
+                            Практика (1–17)
+                        </button>
+                        <button onclick="jumpToSection('section-theory')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-100/80 hover:bg-indigo-200/80 text-indigo-900 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 transition-colors text-center cursor-pointer">
+                            Теория (18–40)
+                        </button>
+                    </div>
+                </div>
+                <div id="desktopTocContent" class="flex-1 overflow-y-auto p-3 space-y-4 text-sm"></div>
+            </aside>
+
+            <!-- Основная колонка контента -->
+            <main class="flex-1 min-w-0 w-full space-y-6">
+
+                <!-- Приветственный информационный блок + Мобильный прогресс -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="space-y-1.5">
+                            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-amber-100/80 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-semibold">
+                                <span>🎓 Подготовка к зачёту / экзамену • Группа ИСП24</span>
+                            </div>
+                            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                                Методичка 1С:Предприятие 8.3 — Вопросы и решения
+                            </h1>
+                            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                                Полный разбор 17 практических задач по конфигурированию и программированию (BSL, запросы, СКД, права) и 23 теоретических вопросов с интерактивными мини-макетами интерфейса 1С:Такси.
+                            </p>
+                        </div>
+
+                        <!-- Блок статистики и сброса прогресса -->
+                        <div class="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shrink-0">
+                            <div class="flex items-center gap-3">
+                                <div class="text-left md:text-right">
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">Ваш прогресс</div>
+                                    <div id="heroProgressText" class="text-base font-bold text-slate-900 dark:text-white">Изучено 0 из 40</div>
+                                </div>
+                                <div class="w-11 h-11 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center border border-emerald-200 dark:border-emerald-500/30" id="heroProgressCircle">
+                                    0%
+                                </div>
+                            </div>
+                            <div id="resetProgressWrap" class="flex items-center gap-1.5">
+                                <button onclick="promptResetProgress()" class="text-xs text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 underline underline-offset-2 transition-colors cursor-pointer">
+                                    Сбросить прогресс
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Уведомление об активном режиме самопроверки -->
+                    <div id="selfCheckBanner" class="hidden mt-4 p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/80 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 text-xs sm:text-sm text-indigo-900 dark:text-indigo-200">
+                            <span class="text-lg">🧠</span>
+                            <span><strong>Режим самопроверки включён:</strong> ответы и код скрыты. Сформулируйте решение в уме, затем нажмите <em>«Показать решение»</em> на нужной карточке.</span>
+                        </div>
+                        <button onclick="toggleSelfCheckMode()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 cursor-pointer">
+                            Показать все
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Панель живого поиска и фильтров -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-3">
+                    <!-- Строка поиска -->
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </div>
+                        <input id="searchInput" type="text" oninput="handleSearchInput()" placeholder="Живой поиск по вопросам, тегам, объектам или коду 1С (например: ОбработкаПроведения, СрезПоследних, СКД, Регистр)..." class="w-full pl-11 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all">
+                        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" title="Очистить поиск">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <!-- Кнопки фильтрации -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2" id="filterButtons">
+                            <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-slate-900 text-white dark:bg-amber-400 dark:text-slate-950 shadow-xs">
+                                Все задания <span class="ml-1 opacity-80">(40)</span>
+                            </button>
+                            <button onclick="setFilter('practice')" data-filter="practice" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                                Практика 1С (1–17)
+                            </button>
+                            <button onclick="setFilter('theory')" data-filter="theory" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                                Теория и мини-задачи (18–40)
+                            </button>
+                            <button onclick="setFilter('bookmarks')" data-filter="bookmarks" c
