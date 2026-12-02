@@ -1,13 +1,15 @@
-const MIN_PLAYERS = 4; // Для теста вдвоём можно поменять на 2
+const DEFAULT_MIN_PLAYERS = 4;
 const MAX_PLAYERS = 6;
 const TOTAL_ROUNDS = 3;
 const GUESS_TIME = 45;
 
 const MQTT_BROKERS = [
-  'wss://broker.emqx.io:8084/mqtt',
-  'wss://broker.hivemq.com:8884/mqtt'
+  'wss://test.mosquitto.org:8081/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://broker.emqx.io:8084/mqtt'
 ];
-const TOPIC_PREFIX = 'isp24/draw-game/v1/';
+const TOPIC_PREFIX = 'isp24/draw-game/v2/';
+const PEER_PREFIX = 'isp24-draw-v2-';
 
 const SINGLE_WORDS = [
   'Кот', 'Кактус', 'Самолёт', 'Пицца', 'Робот', 'Дракон', 'Гитара', 'Космонавт',
@@ -46,7 +48,7 @@ function showToast(msg, isInfo = false) {
   el.textContent = msg;
   el.className = 'toast' + (isInfo ? ' info' : '');
   clearTimeout(el._hideTimer);
-  el._hideTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+  el._hideTimer = setTimeout(() => el.classList.add('hidden'), 3800);
 }
 
 function setConnectionStatus(online, label) {
@@ -54,11 +56,11 @@ function setConnectionStatus(online, label) {
   const helper = document.getElementById('offline-helper');
   if (online) {
     pill.className = 'status-pill online';
-    pill.textContent = label || '🟢 Сеть подключена';
+    pill.textContent = label;
     helper.classList.add('hidden');
   } else {
     pill.className = 'status-pill offline';
-    pill.textContent = label || '🟡 Локальная сеть (вкладки)';
+    pill.textContent = label;
     helper.classList.remove('hidden');
   }
 }
@@ -69,96 +71,305 @@ if (urlParams.get('room')) {
   document.getElementById('room-code-input').value = urlParams.get('room').toUpperCase().slice(0, 5);
 }
 
-// --- Сетевой транспорт: MQTT + BroadcastChannel ---
-class DrawMqttNetwork {
+// --- Гибридная сеть: PeerJS (WebRTC P2P, порт 443) + Multi-Broker MQTT + BroadcastChannel ---
+class HybridGameNetwork {
   constructor() {
-    this.client = null;
-    this.isConnected = false;
+    this.role = null; // 'host' | 'guest'
     this.currentRoom = null;
     this.channel = null;
+
+    // PeerJS (WebRTC)
+    this.peer = null;
+    this.peerReady = false;
+    this.peerConns = new Map(); // host: peerId -> DataConnection
+    this.hostConn = null;       // guest: DataConnection to host
+
+    // MQTT
+    this.mqttClient = null;
+    this.mqttConnected = false;
+    this.mqttBrokerIdx = 0;
+    this.mqttBootTimer = null;
+
     this.seenPackets = new Set();
+    this.pendingJoinName = null;
   }
 
-  connect(brokerIndex = 0) {
-    if (typeof window.mqtt === 'undefined' || brokerIndex >= MQTT_BROKERS.length) {
-      setConnectionStatus(false, '🟡 Локальный режим (без облачного брокера)');
+  init() {
+    this.connectMqtt(0);
+    this.initGuestPeer();
+  }
+
+  refreshStatusBadge() {
+    if (isDemoMode) return;
+    if (this.peerReady && this.mqttConnected) {
+      setConnectionStatus(true, '🟢 Онлайн (P2P + Облако)');
+    } else if (this.peerReady) {
+      setConnectionStatus(true, '🟢 Онлайн (WebRTC P2P)');
+    } else if (this.mqttConnected) {
+      setConnectionStatus(true, '🟢 Онлайн (Облачный канал)');
+    } else {
+      setConnectionStatus(false, '🟡 Подключение к сети...');
+    }
+  }
+
+  // 1. MQTT с жёстким таймаутом переключения (3.5 сек)
+  connectMqtt(index) {
+    if (typeof window.mqtt === 'undefined' || index >= MQTT_BROKERS.length) {
+      this.mqttConnected = false;
+      this.refreshStatusBadge();
       return;
     }
 
-    const brokerUrl = MQTT_BROKERS[brokerIndex];
-    let switched = false;
+    this.mqttBrokerIdx = index;
+    const brokerUrl = MQTT_BROKERS[index];
+    let settled = false;
 
-    try {
-      const client = window.mqtt.connect(brokerUrl, {
-        clientId: `isp24_draw_${myId}_${Math.random().toString(16).slice(2, 6)}`,
-        clean: true,
-        connectTimeout: 5000,
-        reconnectPeriod: 4000
-      });
+    clearTimeout(this.mqttBootTimer);
+    if (this.mqttClient) {
+      try { this.mqttClient.end(true); } catch (_) {}
+      this.mqttClient = null;
+    }
 
-      client.on('connect', () => {
-        this.client = client;
-        this.isConnected = true;
-        if (!isDemoMode) {
-          setConnectionStatus(true, '🟢 Мультиплеер онлайн');
+    const client = window.mqtt.connect(brokerUrl, {
+      clientId: `isp24_${myId}_${Math.random().toString(16).slice(2, 6)}`,
+      clean: true,
+      connectTimeout: 3500,
+      reconnectPeriod: 0 // Управляем переключением брокеров сами
+    });
+
+    this.mqttBootTimer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        try { client.end(true); } catch (_) {}
+        this.connectMqtt(index + 1);
+      }
+    }, 3600);
+
+    client.on('connect', () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(this.mqttBootTimer);
+
+      this.mqttClient = client;
+      this.mqttConnected = true;
+      this.refreshStatusBadge();
+      this.bindMqttRoomTopics();
+    });
+
+    client.on('message', (_topic, payload) => {
+      try {
+        const packet = JSON.parse(payload.toString());
+        this.handleIncoming(packet);
+      } catch (_) {}
+    });
+
+    client.on('close', () => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(this.mqttBootTimer);
+        this.connectMqtt(index + 1);
+      } else if (this.mqttConnected) {
+        this.mqttConnected = false;
+        this.refreshStatusBadge();
+        setTimeout(() => this.connectMqtt(0), 2500);
+      }
+    });
+
+    client.on('error', () => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(this.mqttBootTimer);
+        try { client.end(true); } catch (_) {}
+        this.connectMqtt(index + 1);
+      }
+    });
+  }
+
+  bindMqttRoomTopics() {
+    if (!this.mqttClient || !this.mqttConnected || !this.currentRoom) return;
+    const base = TOPIC_PREFIX + this.currentRoom;
+
+    if (this.role === 'host') {
+      this.mqttClient.subscribe(base + '/to-host');
+    } else if (this.role === 'guest') {
+      this.mqttClient.subscribe(base + '/from-host', (err) => {
+        if (!err && this.pendingJoinName && !roomState) {
+          this.send('JOIN_REQUEST', { name: this.pendingJoinName });
         }
-        if (this.currentRoom) {
-          client.subscribe(TOPIC_PREFIX + this.currentRoom);
-        }
       });
-
-      client.on('message', (_topic, payload) => {
-        try {
-          const packet = JSON.parse(payload.toString());
-          this.handleIncoming(packet);
-        } catch (_) {}
-      });
-
-      client.on('offline', () => {
-        this.isConnected = false;
-        if (!isDemoMode) {
-          setConnectionStatus(false, '🟡 Переподключение к брокеру...');
-        }
-      });
-
-      client.on('error', () => {
-        if (!switched) {
-          switched = true;
-          try { client.end(true); } catch (_) {}
-          this.connect(brokerIndex + 1);
-        }
-      });
-    } catch (_) {
-      this.connect(brokerIndex + 1);
     }
   }
 
-  joinRoomChannel(roomCode) {
-    if (this.currentRoom === roomCode && this.channel) return;
-    this.leaveRoomChannel();
+  // 2. PeerJS (WebRTC P2P через стандартный порт 443)
+  initGuestPeer() {
+    if (typeof window.Peer === 'undefined') return;
+    this.destroyPeer();
+
+    const peer = new window.Peer({
+      debug: 0,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
+      }
+    });
+
+    this.peer = peer;
+
+    peer.on('open', () => {
+      this.peerReady = true;
+      this.refreshStatusBadge();
+      if (this.role === 'guest' && this.currentRoom && !this.hostConn) {
+        this.openPeerToHost(this.currentRoom);
+      }
+    });
+
+    peer.on('error', (err) => {
+      if (err && err.type === 'peer-unavailable' && this.role === 'guest') {
+        // Если P2P не нашёл хоста, даём шанс MQTT/BroadcastChannel доработать таймаут
+        return;
+      }
+      this.peerReady = false;
+      this.refreshStatusBadge();
+    });
+  }
+
+  initHostPeer(roomCode) {
+    if (typeof window.Peer === 'undefined') return;
+    this.destroyPeer();
+
+    const peer = new window.Peer(PEER_PREFIX + roomCode, {
+      debug: 0,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
+      }
+    });
+
+    this.peer = peer;
+
+    peer.on('open', () => {
+      this.peerReady = true;
+      this.refreshStatusBadge();
+      if (isHost && hostRoom) {
+        hostBroadcastState();
+      }
+    });
+
+    peer.on('connection', (conn) => {
+      this.peerConns.set(conn.peer, conn);
+      conn.on('data', (data) => {
+        if (data && data.senderId) {
+          conn._playerId = data.senderId;
+        }
+        this.handleIncoming(data);
+      });
+      conn.on('close', () => {
+        this.peerConns.delete(conn.peer);
+        if (conn._playerId && isHost) {
+          hostHandlePlayerLeave(conn._playerId);
+        }
+      });
+    });
+
+    peer.on('error', () => {
+      this.peerReady = false;
+      this.refreshStatusBadge();
+    });
+  }
+
+  openPeerToHost(roomCode) {
+    if (!this.peer || !this.peerReady) return;
+    if (this.hostConn && this.hostConn.open) return;
+
+    const conn = this.peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+    this.hostConn = conn;
+
+    conn.on('open', () => {
+      if (this.pendingJoinName && !roomState) {
+        this.send('JOIN_REQUEST', { name: this.pendingJoinName });
+      }
+    });
+
+    conn.on('data', (data) => {
+      this.handleIncoming(data);
+    });
+
+    conn.on('close', () => {
+      this.hostConn = null;
+    });
+  }
+
+  destroyPeer() {
+    this.peerReady = false;
+    this.peerConns.clear();
+    if (this.hostConn) {
+      try { this.hostConn.close(); } catch (_) {}
+      this.hostConn = null;
+    }
+    if (this.peer) {
+      try { this.peer.destroy(); } catch (_) {}
+      this.peer = null;
+    }
+  }
+
+  // Управление комнатой
+  setupHostRoom(roomCode) {
+    this.leaveRoom();
+    this.role = 'host';
     this.currentRoom = roomCode;
 
     if (typeof BroadcastChannel !== 'undefined') {
       this.channel = new BroadcastChannel('isp24_draw_' + roomCode);
-      this.channel.onmessage = (e) => {
-        if (e.data) this.handleIncoming(e.data);
-      };
+      this.channel.onmessage = (e) => this.handleIncoming(e.data);
     }
 
-    if (this.client && this.isConnected) {
-      this.client.subscribe(TOPIC_PREFIX + roomCode);
-    }
+    this.initHostPeer(roomCode);
+    this.bindMqttRoomTopics();
   }
 
-  leaveRoomChannel() {
-    if (this.currentRoom && this.client && this.isConnected) {
-      this.client.unsubscribe(TOPIC_PREFIX + this.currentRoom);
+  setupGuestRoom(roomCode, playerName) {
+    this.leaveRoom();
+    this.role = 'guest';
+    this.currentRoom = roomCode;
+    this.pendingJoinName = playerName;
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      this.channel = new BroadcastChannel('isp24_draw_' + roomCode);
+      this.channel.onmessage = (e) => this.handleIncoming(e.data);
+    }
+
+    if (!this.peer || this.peer.destroyed) {
+      this.initGuestPeer();
+    } else if (this.peerReady) {
+      this.openPeerToHost(roomCode);
+    }
+
+    this.bindMqttRoomTopics();
+  }
+
+  leaveRoom() {
+    if (this.currentRoom && this.mqttClient && this.mqttConnected) {
+      const base = TOPIC_PREFIX + this.currentRoom;
+      this.mqttClient.unsubscribe(base + '/to-host');
+      this.mqttClient.unsubscribe(base + '/from-host');
     }
     if (this.channel) {
       this.channel.close();
       this.channel = null;
     }
+    if (this.role === 'host') {
+      this.initGuestPeer();
+    } else if (this.hostConn) {
+      try { this.hostConn.close(); } catch (_) {}
+      this.hostConn = null;
+    }
+    this.role = null;
     this.currentRoom = null;
+    this.pendingJoinName = null;
   }
 
   send(type, payload = {}, options = {}) {
@@ -172,16 +383,34 @@ class DrawMqttNetwork {
       payload
     };
 
-    const raw = JSON.stringify(packet);
+    // 1. BroadcastChannel (соседние вкладки браузера)
     if (this.channel) {
-      this.channel.postMessage(packet);
+      try { this.channel.postMessage(packet); } catch (_) {}
     }
-    if (this.client && this.isConnected) {
-      this.client.publish(
-        TOPIC_PREFIX + this.currentRoom,
-        raw,
-        options.retain ? { retain: true } : undefined
-      );
+
+    // 2. WebRTC P2P (PeerJS)
+    if (this.role === 'host') {
+      this.peerConns.forEach((conn) => {
+        if (!conn.open) return;
+        if (options.targetId && conn._playerId && conn._playerId !== options.targetId) return;
+        try { conn.send(packet); } catch (_) {}
+      });
+    } else if (this.role === 'guest' && this.hostConn && this.hostConn.open) {
+      try { this.hostConn.send(packet); } catch (_) {}
+    }
+
+    // 3. MQTT облачный канал
+    if (this.mqttClient && this.mqttConnected) {
+      const mqttPacket = options.mqttPayload
+        ? { ...packet, payload: options.mqttPayload }
+        : packet;
+      const suffix = this.role === 'host' ? '/from-host' : '/to-host';
+      try {
+        this.mqttClient.publish(
+          TOPIC_PREFIX + this.currentRoom + suffix,
+          JSON.stringify(mqttPacket)
+        );
+      } catch (_) {}
     }
   }
 
@@ -193,7 +422,7 @@ class DrawMqttNetwork {
     if (packet.id) {
       if (this.seenPackets.has(packet.id)) return;
       this.seenPackets.add(packet.id);
-      if (this.seenPackets.size > 400) {
+      if (this.seenPackets.size > 500) {
         const first = this.seenPackets.values().next().value;
         this.seenPackets.delete(first);
       }
@@ -203,8 +432,8 @@ class DrawMqttNetwork {
   }
 }
 
-const net = new DrawMqttNetwork();
-net.connect();
+const net = new HybridGameNetwork();
+net.init();
 
 window.addEventListener('beforeunload', () => {
   if (net.currentRoom) {
@@ -212,7 +441,7 @@ window.addEventListener('beforeunload', () => {
   }
 });
 
-// --- Логика хоста комнаты (бывший drawGameServer.js) ---
+// --- Логика хоста комнаты ---
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
@@ -256,6 +485,10 @@ function pickWordForRoom(room) {
   return chosen;
 }
 
+function getEffectiveMinPlayers(room) {
+  return room && room.settings && room.settings.allowTwoPlayers ? 2 : DEFAULT_MIN_PLAYERS;
+}
+
 function serializeHostRoom(room) {
   return {
     code: room.code,
@@ -263,7 +496,7 @@ function serializeHostRoom(room) {
     status: room.status,
     round: room.round,
     totalRounds: TOTAL_ROUNDS,
-    minPlayers: MIN_PLAYERS,
+    minPlayers: getEffectiveMinPlayers(room),
     maxPlayers: MAX_PLAYERS,
     settings: { ...room.settings, customWords: [...room.settings.customWords] },
     players: room.players.map(p => ({
@@ -282,22 +515,25 @@ function clearHostTimer() {
   }
 }
 
-function hostBroadcastState(retain = true) {
+function hostBroadcastState() {
   if (!isHost || !hostRoom) return;
   const state = serializeHostRoom(hostRoom);
   handleRoomState(state);
-  net.send('ROOM_STATE', state, { retain });
+  net.send('ROOM_STATE', state);
 }
 
-function createFireworkThumb(dataUrl, callback) {
+function compressDataUrlForMqtt(dataUrl, width, height, quality, callback) {
   if (!dataUrl) return callback('');
   const img = new Image();
   img.onload = () => {
     const off = document.createElement('canvas');
-    off.width = 320;
-    off.height = 213;
-    off.getContext('2d').drawImage(img, 0, 0, 320, 213);
-    callback(off.toDataURL('image/jpeg', 0.75));
+    off.width = width;
+    off.height = height;
+    const octx = off.getContext('2d');
+    octx.fillStyle = '#ffffff';
+    octx.fillRect(0, 0, width, height);
+    octx.drawImage(img, 0, 0, width, height);
+    callback(off.toDataURL('image/jpeg', quality));
   };
   img.onerror = () => callback('');
   img.src = dataUrl;
@@ -348,7 +584,7 @@ function hostStartRound() {
         if (hostRoom && hostRoom.status === 'drawing') {
           hostStartGuessingPhase();
         }
-      }, 1300);
+      }, 1500);
     }
   }, 1000);
 }
@@ -378,7 +614,7 @@ function hostShowCurrentDrawing() {
   hostRoom.timeLeft = GUESS_TIME;
   hostRoom.advancing = false;
 
-  const stagePayload = {
+  const basePayload = {
     imageData: drawing.imageData,
     authorId: drawing.authorId,
     authorName: drawing.authorName,
@@ -391,14 +627,19 @@ function hostShowCurrentDrawing() {
     totalTime: GUESS_TIME
   };
 
-  handleGuessStage(stagePayload);
-  net.send('GUESS_STAGE', stagePayload);
+  handleGuessStage(basePayload);
 
-  if (drawing.authorId === myId) {
-    document.getElementById('word-mask').textContent = `Ваше слово: ${drawing.word}`;
-  } else {
-    net.send('GUESS_AUTHOR_SECRET', { word: drawing.word }, { targetId: drawing.authorId });
-  }
+  // Для MQTT отправляем компактную копию изображения, чтобы брокер не отбросил пакет
+  compressDataUrlForMqtt(drawing.imageData, 640, 426, 0.65, (mqttImg) => {
+    const mqttStagePayload = { ...basePayload, imageData: mqttImg || drawing.imageData };
+    net.send('GUESS_STAGE', basePayload, { mqttPayload: mqttStagePayload });
+
+    if (drawing.authorId === myId) {
+      document.getElementById('word-mask').textContent = `Ваше слово: ${drawing.word}`;
+    } else {
+      net.send('GUESS_AUTHOR_SECRET', { word: drawing.word }, { targetId: drawing.authorId });
+    }
+  });
 
   hostRoom.timer = setInterval(() => {
     if (!hostRoom) return;
@@ -481,7 +722,7 @@ function hostHandleSubmitDrawing(playerId, imageData) {
   });
 
   if (safeImage) {
-    createFireworkThumb(safeImage, thumb => {
+    compressDataUrlForMqtt(safeImage, 240, 160, 0.65, thumb => {
       if (hostRoom && thumb) {
         hostRoom.allDrawingsHistory.push(thumb);
       }
@@ -610,8 +851,6 @@ function onNetworkPacket(packet) {
     resetJoinButton();
     showToast(payload.message, false);
   } else if (type === 'ROOM_STATE') {
-    // Игнорируем старые retained-сообщения из прошлого матча, если мы ещё не вошли
-    if (!roomState && payload.status !== 'lobby') return;
     const amInRoom = payload.players && payload.players.some(p => p.id === myId);
     if (!amInRoom) return;
 
@@ -637,7 +876,7 @@ function onNetworkPacket(packet) {
     handleGameFinished(payload);
   } else if (type === 'PLAYER_LEAVE' && roomState && senderId === roomState.hostId) {
     showToast('Ведущий закрыл комнату.', false);
-    net.leaveRoomChannel();
+    net.leaveRoom();
     roomState = null;
     document.getElementById('nav-room-badge').classList.add('hidden');
     showScreen('screen-auth');
@@ -669,7 +908,8 @@ function startDemoMode() {
       drawTime: 60,
       wordMode: 'single',
       customWords: ['Сонный программист', 'Пельмень'],
-      onlyCustom: false
+      onlyCustom: false,
+      allowTwoPlayers: false
     },
     players: [
       { id: myId, name, score: 0, ready: false },
@@ -700,7 +940,8 @@ document.getElementById('btn-create').addEventListener('click', () => {
       drawTime: 60,
       wordMode: 'single',
       customWords: [],
-      onlyCustom: false
+      onlyCustom: false,
+      allowTwoPlayers: false
     },
     players: [{ id: myId, name: playerName, score: 0, ready: false, currentWord: '' }],
     usedWords: new Set(),
@@ -712,8 +953,12 @@ document.getElementById('btn-create').addEventListener('click', () => {
     advancing: false
   };
 
-  net.joinRoomChannel(code);
-  hostBroadcastState(true);
+  net.setupHostRoom(code);
+  hostBroadcastState();
+
+  if (!net.peerReady && !net.mqttConnected) {
+    showToast('Внимание: облачная сеть ещё подключается. Подождите зелёный индикатор сверху перед отправкой кода друзьям.', true);
+  }
 });
 
 document.getElementById('btn-join').addEventListener('click', () => {
@@ -731,29 +976,32 @@ document.getElementById('btn-join').addEventListener('click', () => {
   btn.disabled = true;
   btn.textContent = '⏳ Вход...';
 
-  net.joinRoomChannel(roomCode);
+  net.setupGuestRoom(roomCode, playerName);
   net.send('JOIN_REQUEST', { name: playerName });
 
   clearInterval(joinRetryTimer);
   let attempts = 0;
   joinRetryTimer = setInterval(() => {
     attempts += 1;
-    if (roomState || attempts >= 4) {
+    if (roomState || attempts >= 6) {
       clearInterval(joinRetryTimer);
       return;
     }
     net.send('JOIN_REQUEST', { name: playerName });
-  }, 1000);
+  }, 1200);
 
   clearTimeout(joinTimeoutTimer);
   joinTimeoutTimer = setTimeout(() => {
     if (!roomState) {
       clearInterval(joinRetryTimer);
       resetJoinButton();
-      net.leaveRoomChannel();
-      showToast('Комната не найдена. Проверьте код или попросите друга создать лобби.');
+      net.leaveRoom();
+      const onlineHint = (net.peerReady || net.mqttConnected)
+        ? 'Лобби не найдено. Проверьте код или убедитесь, что создатель не закрыл вкладку.'
+        : 'Нет связи с серверами P2P/MQTT (проверьте интернет или отключите блокировщик WebRTC/WebSocket).';
+      showToast(onlineHint);
     }
-  }, 4500);
+  }, 8000);
 });
 
 document.getElementById('btn-copy-code').addEventListener('click', () => {
@@ -794,6 +1042,9 @@ function updateHostSettings(patch) {
   if (typeof patch.onlyCustom === 'boolean') {
     hostRoom.settings.onlyCustom = patch.onlyCustom;
   }
+  if (typeof patch.allowTwoPlayers === 'boolean') {
+    hostRoom.settings.allowTwoPlayers = patch.allowTwoPlayers;
+  }
 
   hostBroadcastState();
 }
@@ -831,6 +1082,10 @@ document.getElementById('chk-only-custom').addEventListener('change', e => {
   updateHostSettings({ onlyCustom: e.target.checked });
 });
 
+document.getElementById('chk-test-two-players').addEventListener('change', e => {
+  updateHostSettings({ allowTwoPlayers: e.target.checked });
+});
+
 document.getElementById('btn-start-game').addEventListener('click', () => {
   if (isDemoMode) {
     const word = roomState.settings.customWords[0] || (roomState.settings.wordMode === 'double' ? 'Летающий кот' : 'Дракон');
@@ -838,8 +1093,9 @@ document.getElementById('btn-start-game').addEventListener('click', () => {
     return;
   }
   if (!isHost || !hostRoom || hostRoom.status !== 'lobby') return;
-  if (hostRoom.players.length < MIN_PLAYERS) {
-    return showToast(`Для старта нужно минимум ${MIN_PLAYERS} игрока.`);
+  const minReq = getEffectiveMinPlayers(hostRoom);
+  if (hostRoom.players.length < minReq) {
+    return showToast(`Для старта нужно минимум ${minReq} игрока.`);
   }
 
   hostRoom.round = 1;
@@ -884,7 +1140,8 @@ function handleRoomState(state) {
     document.getElementById('lobby-code').textContent = state.code;
     document.getElementById('players-count').textContent = state.players.length;
     document.getElementById('setting-time-val').textContent = state.settings.drawTime;
-    document.getElementById('chk-only-custom').checked = state.settings.onlyCustom;
+    document.getElementById('chk-only-custom').checked = Boolean(state.settings.onlyCustom);
+    document.getElementById('chk-test-two-players').checked = Boolean(state.settings.allowTwoPlayers);
     document.getElementById('host-role-badge').textContent = amHost ? '👑 Вы создатель лобби' : 'Участник';
 
     document.getElementById('btn-mode-single').classList.toggle('active', state.settings.wordMode === 'single');
@@ -1065,12 +1322,15 @@ window.addEventListener('pointerup', () => {
   isDrawing = false;
 });
 
-function exportCompactImage() {
-  let imgData = canvas.toDataURL('image/png');
-  if (imgData.length > 55000) {
-    imgData = canvas.toDataURL('image/jpeg', 0.8);
-  }
-  return imgData;
+function getCompactMqttDrawing() {
+  const off = document.createElement('canvas');
+  off.width = 640;
+  off.height = 426;
+  const octx = off.getContext('2d');
+  octx.fillStyle = '#ffffff';
+  octx.fillRect(0, 0, off.width, off.height);
+  octx.drawImage(canvas, 0, 0, off.width, off.height);
+  return off.toDataURL('image/jpeg', 0.65);
 }
 
 function sendDrawingToServer() {
@@ -1082,12 +1342,12 @@ function sendDrawingToServer() {
   btn.disabled = true;
   btn.textContent = '⏳ Отправлено, ждём остальных...';
 
-  const imgData = exportCompactImage();
+  const fullImgData = canvas.toDataURL('image/png');
 
   if (isDemoMode) {
     setTimeout(() => {
       handleGuessStage({
-        imageData: imgData,
+        imageData: fullImgData,
         authorId: 'bot-2',
         authorName: 'Алексей (Бот)',
         drawingIndex: 1,
@@ -1103,9 +1363,14 @@ function sendDrawingToServer() {
   }
 
   if (isHost) {
-    hostHandleSubmitDrawing(myId, imgData);
+    hostHandleSubmitDrawing(myId, fullImgData);
   } else {
-    net.send('SUBMIT_DRAWING', { imageData: imgData });
+    const compactImg = getCompactMqttDrawing();
+    net.send(
+      'SUBMIT_DRAWING',
+      { imageData: fullImgData },
+      { mqttPayload: { imageData: compactImg } }
+    );
   }
 }
 

@@ -506,6 +506,12 @@ input[type="text"]:focus {
   font-weight: 700;
 }
 
+.lobby-footer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* ЭКРАН 3: Десктопная студия рисования */
 .workspace-screen.active {
   flex-direction: column;

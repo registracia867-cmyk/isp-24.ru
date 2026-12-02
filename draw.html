@@ -76,7 +76,7 @@
         </div>
 
         <div id="offline-helper" class="offline-box hidden">
-          <p>Облачный MQTT-брокер сейчас недоступен (возможно, нет интернета). Вы можете протестировать игру в соседних вкладках браузера или запустить соло-демо.</p>
+          <p>Внешние P2P/MQTT-серверы не ответили (проверьте интернет или VPN). Игра работает между вкладками одного браузера, либо запустите демо-режим:</p>
           <button id="btn-demo-mode" type="button" class="btn ghost full-width">
             🎮 Запустить локальный демо-режим (тест интерфейса)
           </button>
@@ -152,6 +152,11 @@
         </div>
 
         <div class="lobby-footer-actions">
+          <label class="checkbox-pc">
+            <input id="chk-test-two-players" type="checkbox" class="host-only" />
+            <span>Разрешить старт от 2 игроков (режим быстрой проверки)</span>
+          </label>
+
           <button id="btn-start-game" type="button" class="btn primary btn-lg full-width host-only">
             🚀 Запустить игру (3 раунда)
           </button>
@@ -273,7 +278,8 @@
     </div>
   </main>
 
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <script src="draw.js"></script>
 </body>
 </html>
