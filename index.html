@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ДОДО ЖГМК — Личный кабинет студента (do.zhgmk)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Верхняя служебная панель портала СДО ЖГМК -->
+  <header class="site-header">
+    <div class="top-utility-bar">
+      <div class="container utility-inner">
+        <div class="utility-links">
+          <span class="portal-badge">DO.ZHGMK.RU</span>
+          <span class="utility-text">Система дистанционного обучения и электронный деканат ОБПОУ «ЖГМК»</span>
+        </div>
+        <div class="utility-actions">
+          <a href="game.html" class="utility-btn utility-btn-game" title="Перейти на отдельную страницу многопользовательского 3D-шутера">
+            <span aria-hidden="true">🎮</span>
+            <span>🔥 DOOM Арена (Онлайн)</span>
+          </a>
+                    <a href="draw.html" class="utility-btn utility-btn-game" title="Перейти на отдельную страницу игры крокодил">
+            <span aria-hidden="true">🎮</span>
+            <span>Рисовалка супер-пупер </span>
+          </a>
+
+          <button type="button" id="themeToggle" class="utility-btn" aria-pressed="false" title="Переключить цветовую схему">
+            <span id="themeIcon" aria-hidden="true">🌙</span>
+            <span class="theme-label">Тёмная тема</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Основная шапка в стиле Moodle / СДО ЖГМК -->
+    <div class="header-main">
+      <div class="container header-inner">
+        <div class="brand">
+          <img class="brand-emblem" src="data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2752%27%20height%3D%2752%27%20viewBox%3D%270%200%2052%2052%27%3E%3Cpath%20d%3D%27M26%203L46%2011V25C46%2037.5%2037.5%2046.5%2026%2049C14.5%2046.5%206%2037.5%206%2025V11L26%203Z%27%20fill%3D%27%230f5ca8%27%20stroke%3D%27%23d97706%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M16%2033L23%2021L28%2028L33%2019L38%2033H16Z%27%20fill%3D%27%23ffffff%27/%3E%3Ccircle%20cx%3D%2726%27%20cy%3D%2714%27%20r%3D%272.6%27%20fill%3D%27%23fbbf24%27/%3E%3C/svg%3E" alt="Эмблема Железногорского горно-металлургического колледжа">
+          <div class="brand-text">
+            <h1 class="site-title">Железногорский горно-металлургический колледж</h1>
+            <p class="site-subtitle">Информационно-образовательный портал • Личный кабинет студента</p>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <div id="headerUserBox" class="header-user-box hidden">
+            <img id="headerAvatar" class="avatar-sm" src="" alt="Фотография текущего пользователя">
+            <div class="header-user-meta">
+              <span id="headerUserName" class="nav-user-name">Студент</span>
+              <span id="headerUserRole" class="nav-user-role">Группа ИСП-24</span>
+            </div>
+            <button type="button" id="logoutBtn" class="btn btn-outline-danger btn-sm">Выход</button>
+          </div>
+
+          <button type="button" id="burgerBtn" class="burger-btn hidden" aria-expanded="false" aria-controls="mainNav" aria-label="Открыть меню портала">
+            <span class="burger-line"></span>
+            <span class="burger-line"></span>
+            <span class="burger-line"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Навигационная панель СДО (Moodle navbar) -->
+    <nav id="mainNav" class="main-nav hidden" aria-label="Навигация по порталу СДО ЖГМК">
+      <div class="container nav-inner">
+        <ul class="nav-list">
+          <li>
+            <button type="button" class="nav-link active" data-section="schedule">График практики и расписание</button>
+          </li>
+          <li>
+            <button type="button" class="nav-link" data-section="requests">Электронный деканат (Заявки)</button>
+          </li>
+          <li id="adminNavItem" class="hidden">
+            <button type="button" class="nav-link" data-section="admin">Панель администратора</button>
+          </li>
+          <li>
+            <button type="button" class="nav-link" data-section="profile">Профиль пользователя</button>
+          </li>
+          <li class="nav-item-game">
+            <a href="game.html" class="nav-link nav-link-game">🔥 DOOM Арена (3D Онлайн)</a>
+          </li>
+                    <li class="nav-item-game">
+            <a href="draw.html" class="nav-link nav-link-game">Забыл название соррян</a>
+          </li>
+
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Основная рабочая область -->
+  <main class="main-content container">
+    <!-- Модуль входа и регистрации (в стиле страницы входа СДО ЖГМК) -->
+    <section id="authSection" class="auth-section" aria-labelledby="authHeading">
+      <div class="moodle-block auth-card">
+        <div class="block-header">
+          <h2 id="authHeading" class="block-title">Вход в ДОДО ЖГМК (do.zhgmk)</h2>
+        </div>
+
+        <div class="block-body">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" id="tabLoginBtn" class="auth-tab active" role="tab" aria-selected="true">Вход в систему</button>
+            <button type="button" id="tabRegisterBtn" class="auth-tab" role="tab" aria-selected="false">Регистрация студента</button>
+          </div>
+
+          <!-- Форма входа -->
+          <form id="loginForm" class="form-stack" novalidate>
+            <div class="form-group">
+              <label for="loginEmail">Логин / Электронная почта (Email)</label>
+              <input type="email" id="loginEmail" name="loginEmail" required placeholder="student@zhgmk.ru" autocomplete="email">
+              <span class="error-msg" id="loginEmailError" aria-live="polite"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="loginPassword">Пароль</label>
+              <input type="password" id="loginPassword" name="loginPassword" required minlength="6" placeholder="Введите пароль" autocomplete="current-password">
+              <span class="error-msg" id="loginPasswordError" aria-live="polite"></span>
+            </div>
+
+            <div id="loginFormAlert" class="form-alert hidden" role="alert"></div>
+
+            <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block">Вход</button>
+
+            <div class="demo-box">
+              <p class="demo-title">Учётные записи для демонстрации:</p>
+              <div class="demo-buttons">
+                <button type="button" class="btn btn-secondary btn-sm" data-demo="student">Студент (ИСП-24)</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-demo="admin">Администратор</button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Форма регистрации -->
+          <form id="registerForm" class="form-stack hidden" novalidate>
+            <div class="form-group">
+              <label for="regFullName">Фамилия Имя Отчество</label>
+              <input type="text" id="regFullName" name="regFullName" required minlength="5" pattern="^[А-Яа-яЁёA-Za-z\s\-]+$" placeholder="Иванов Иван Иванович">
+              <span class="error-msg" id="regFullNameError" aria-live="polite"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="regGroup">Учебная группа</label>
+              <select id="regGroup" name="regGroup" required>
+                <option value="">Выберите учебную группу...</option>
+                <option value="ИСП-24">ИСП-24 (Информационные системы и программирование)</option>
+                <option value="ИСП-23">ИСП-23 (Информационные системы и программирование)</option>
+                <option value="МД-24">МД-24 (Маркшейдерское дело)</option>
+                <option value="ТОРА-24">ТОРА-24 (Техническое обслуживание и ремонт автотранспорта)</option>
+              </select>
+              <span class="error-msg" id="regGroupError" aria-live="polite"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="regEmail">Электронная почта (Email)</label>
+              <input type="email" id="regEmail" name="regEmail" required placeholder="student@zhgmk.ru">
+              <span class="error-msg" id="regEmailError" aria-live="polite"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="regPassword">Пароль (не менее 6 символов)</label>
+              <input type="password" id="regPassword" name="regPassword" required minlength="6" placeholder="Придумайте пароль">
+              <span class="error-msg" id="regPasswordError" aria-live="polite"></span>
+            </div>
+
+            <div id="regFormAlert" class="form-alert hidden" role="alert"></div>
+
+            <button type="submit" id="regSubmitBtn" class="btn btn-primary btn-block" disabled>Создать учётную запись</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Защищённая рабочая область портала -->
+    <div id="appWorkspace" class="hidden">
+      <!-- Хлебные крошки Moodle -->
+      <div class="breadcrumb-bar" aria-label="Навигационная цепочка">
+        <span class="crumb-item">В начало</span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-item">Личный кабинет</span>
+        <span class="crumb-sep">/</span>
+        <span id="breadcrumbCurrent" class="crumb-current">График практики и расписание</span>
+      </div>
+
+      <div class="workspace-grid">
+        <div class="workspace-main">
+          <!-- РАЗДЕЛ 1: РАСПИСАНИЕ И ГРАФИК ПРАКТИКИ -->
+          <section id="section-schedule" class="moodle-block content-section fade-in" aria-labelledby="scheduleHeading">
+            <div class="block-header block-header-flex">
+              <div>
+                <h2 id="scheduleHeading" class="block-title">График прохождения учебной практики / Расписание</h2>
+                <p id="scheduleApprovalSubtitle" class="block-subtitle">Утверждено: Зам. директора по УПР Ю.А. Таничева • Председатель комиссии: К.С. Бородина</p>
+              </div>
+            </div>
+
+            <div class="block-body">
+              <!-- Панель фильтров: Группа, Неделя практики, Подгруппа -->
+              <div class="schedule-controls">
+                <div class="control-item">
+                  <label for="groupSelect">Учебная группа:</label>
+                  <select id="groupSelect" name="groupSelect">
+                    <option value="ИСП-24">ИСП-24</option>
+                    <option value="ИСП-23">ИСП-23</option>
+                    <option value="МД-24">МД-24</option>
+                    <option value="ТОРА-24">ТОРА-24</option>
+                  </select>
+                </div>
+
+                <div id="weekFilterWrap" class="control-item">
+                  <label for="weekSelect">Неделя практики:</label>
+                  <select id="weekSelect" name="weekSelect">
+                    <option value="w1">1 декабря – 5 декабря 2026 г.</option>
+                    <option value="w2">7 декабря – 12 декабря 2026 г.</option>
+                    <option value="w3">14 декабря – 19 декабря 2026 г.</option>
+                    <option value="w4">21 декабря – 26 декабря 2026 г.</option>
+                    <option value="w5">28 декабря 2026 г.</option>
+                  </select>
+                </div>
+
+                <div id="subgroupFilterWrap" class="control-item">
+                  <label for="subgroupSelect">Подгруппа:</label>
+                  <select id="subgroupSelect" name="subgroupSelect">
+                    <option value="all">Все подгруппы (I и II)</option>
+                    <option value="I">Подгруппа I</option>
+                    <option value="II">Подгруппа II</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="currentTimeBanner" class="moodle-notice" aria-live="polite"></div>
+
+              <!-- Вкладки дней недели -->
+              <div id="dayTabs" class="day-tabs" role="tablist" aria-label="Дни учебной недели">
+                <button type="button" class="day-tab" data-day="Пн" role="tab" aria-selected="false">
+                  <span class="day-short">Пн</span>
+                  <span class="day-date" data-day-date="Пн"></span>
+                </button>
+                <button type="button" class="day-tab" data-day="Вт" role="tab" aria-selected="false">
+                  <span class="day-short">Вт</span>
+                  <span class="day-date" data-day-date="Вт"></span>
+                </button>
+                <button type="button" class="day-tab" data-day="Ср" role="tab" aria-selected="false">
+                  <span class="day-short">Ср</span>
+                  <span class="day-date" data-day-date="Ср"></span>
+                </button>
+                <button type="button" class="day-tab" data-day="Чт" role="tab" aria-selected="false">
+                  <span class="day-short">Чт</span>
+                  <span class="day-date" data-day-date="Чт"></span>
+                </button>
+                <button type="button" class="day-tab" data-day="Пт" role="tab" aria-selected="false">
+                  <span class="day-short">Пт</span>
+                  <span class="day-date" data-day-date="Пт"></span>
+                </button>
+                <button type="button" class="day-tab" data-day="Сб" role="tab" aria-selected="false">
+                  <span class="day-short">Сб</span>
+                  <span class="day-date" data-day-date="Сб"></span>
+                </button>
+              </div>
+
+              <div id="scheduleLoader" class="spinner-wrap hidden" role="status">
+                <div class="spinner" aria-hidden="true"></div>
+                <span>Загрузка графика занятий из JSON...</span>
+              </div>
+
+              <div class="table-wrapper">
+                <table id="scheduleTable" class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Подгруппа</th>
+                      <th>Пара</th>
+                      <th>Время</th>
+                      <th>Вид занятий / Дисциплина</th>
+                      <th>Аудитория</th>
+                      <th>Преподаватель</th>
+                      <th>Статус</th>
+                    </tr>
+                  </thead>
+                  <tbody id="scheduleTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- РАЗДЕЛ 2: ЗАЯВКИ НА СПРАВКИ (СТУДЕНТ) -->
+          <section id="section-requests" class="moodle-block content-section hidden fade-in" aria-labelledby="requestsHeading">
+            <div class="block-header">
+              <h2 id="requestsHeading" class="block-title">Электронный деканат — Заказ справок</h2>
+            </div>
+
+            <div class="block-body">
+              <article class="sub-panel mb-24">
+                <h3 class="sub-panel-title">Оформить новую заявку на справку</h3>
+                <form id="requestForm" class="form-stack" novalidate>
+                  <div class="form-group">
+                    <label for="reqType">Наименование справки</label>
+                    <select id="reqType" name="reqType" required>
+                      <option value="Справка об обучении (по месту требования)">Справка об обучении (по месту требования)</option>
+                      <option value="Справка в военный комиссариат (Приложение №2)">Справка в военный комиссариат (Приложение №2)</option>
+                      <option value="Справка о размере стипендии">Справка о размере стипендии</option>
+                      <option value="Выписка из зачётной книжки">Выписка из зачётной книжки</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="reqReason">Причина / место предъявления справки</label>
+                    <textarea id="reqReason" name="reqReason" rows="3" required minlength="10" placeholder="Укажите место требования или причину получения документа (не менее 10 символов)..."></textarea>
+                    <div class="field-meta">
+                      <span class="error-msg" id="reqReasonError" aria-live="polite"></span>
+                      <span class="char-counter" id="reqReasonCounter">0 / 10</span>
+                    </div>
+                  </div>
+
+                  <button type="submit" id="reqSubmitBtn" class="btn btn-primary" disabled>Подать заявку</button>
+                </form>
+              </article>
+
+              <div class="section-toolbar">
+                <h3 class="sub-panel-title">Журнал моих заявок</h3>
+                <div id="studentStatusFilters" class="filter-bar" role="group" aria-label="Фильтр заявок по статусу">
+                  <button type="button" class="filter-btn active" data-status="all">Все</button>
+                  <button type="button" class="filter-btn" data-status="pending">На рассмотрении</button>
+                  <button type="button" class="filter-btn" data-status="ready">Готово</button>
+                  <button type="button" class="filter-btn" data-status="rejected">Отклонено</button>
+                  <button type="button" class="filter-btn" data-status="cancelled">Отменено</button>
+                </div>
+              </div>
+
+              <div class="table-wrapper">
+                <table id="studentRequestsTable" class="data-table">
+                  <thead>
+                    <tr>
+                      <th>№</th>
+                      <th>Дата</th>
+                      <th>Тип справки</th>
+                      <th>Причина</th>
+                      <th>Статус</th>
+                      <th>Действия</th>
+                    </tr>
+                  </thead>
+                  <tbody id="studentRequestsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- РАЗДЕЛ 3: ПАНЕЛЬ АДМИНИСТРАТОРА -->
+          <section id="section-admin" class="moodle-block content-section hidden fade-in" aria-labelledby="adminHeading">
+            <div class="block-header">
+              <h2 id="adminHeading" class="block-title">Панель администратора учебной части</h2>
+            </div>
+
+            <div class="block-body">
+              <div class="section-toolbar">
+                <h3 class="sub-panel-title">Поступившие заявки студентов</h3>
+                <div id="adminStatusFilters" class="filter-bar" role="group" aria-label="Фильтр заявок администратора">
+                  <button type="button" class="filter-btn active" data-status="all">Все</button>
+                  <button type="button" class="filter-btn" data-status="pending">На рассмотрении</button>
+                  <button type="button" class="filter-btn" data-status="ready">Готово</button>
+                  <button type="button" class="filter-btn" data-status="rejected">Отклонено</button>
+                </div>
+              </div>
+
+              <div class="table-wrapper">
+                <table id="adminRequestsTable" class="data-table">
+                  <thead>
+                    <tr>
+                      <th>№</th>
+                      <th>Студент</th>
+                      <th>Группа</th>
+                      <th>Тип справки</th>
+                      <th>Причина</th>
+                      <th>Статус</th>
+                      <th>Решение</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminRequestsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- РАЗДЕЛ 4: ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ -->
+          <section id="section-profile" class="moodle-block content-section hidden fade-in" aria-labelledby="profileHeading">
+            <div class="block-header">
+              <h2 id="profileHeading" class="block-title">Учётная запись пользователя ДОДО ЖГМК</h2>
+            </div>
+
+            <div class="block-body">
+              <article class="profile-card">
+                <div class="profile-header">
+                  <img id="profileAvatarPreview" class="avatar-lg" src="" alt="Изображение профиля студента">
+                  <div class="profile-summary">
+                    <h3 id="profileDisplayName" class="profile-name">Имя пользователя</h3>
+                    <span id="profileRoleBadge" class="badge badge-info">Студент</span>
+                  </div>
+                </div>
+
+                <form id="profileForm" class="form-stack" novalidate>
+                  <div class="form-group">
+                    <label for="profFullName">Фамилия Имя Отчество</label>
+                    <input type="text" id="profFullName" name="profFullName" required minlength="5" pattern="^[А-Яа-яЁёA-Za-z\s\-]+$">
+                    <span class="error-msg" id="profFullNameError" aria-live="polite"></span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="profGroup">Учебная группа</label>
+                    <select id="profGroup" name="profGroup" required>
+                      <option value="ИСП-24">ИСП-24</option>
+                      <option value="ИСП-23">ИСП-23</option>
+                      <option value="МД-24">МД-24</option>
+                      <option value="ТОРА-24">ТОРА-24</option>
+                      <option value="Администрация">Администрация</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="profEmail">Электронная почта (Email)</label>
+                    <input type="email" id="profEmail" name="profEmail" required>
+                    <span class="error-msg" id="profEmailError" aria-live="polite"></span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="profAvatar">URL аватара (ссылка на изображение, необязательно)</label>
+                    <input type="url" id="profAvatar" name="profAvatar" placeholder="https://example.com/photo.jpg">
+                    <span class="error-msg" id="profAvatarError" aria-live="polite"></span>
+                  </div>
+
+                  <div id="profileAlert" class="form-alert hidden" role="status"></div>
+
+                  <button type="submit" id="profSubmitBtn" class="btn btn-primary">Обновить профиль</button>
+                </form>
+              </article>
+            </div>
+          </section>
+        </div>
+
+        <!-- Правая колонка блоков Moodle (Aside) -->
+        <aside class="workspace-aside" aria-label="Блоки портала СДО ЖГМК">
+          <article class="moodle-block mb-24">
+            <div class="block-header">
+              <h3 class="block-title">Расписание звонков ЖГМК</h3>
+            </div>
+            <div class="block-body">
+              <ul class="bells-list">
+                <li><span>1 пара</span><strong>08:30 – 10:00</strong></li>
+                <li><span>2 пара</span><strong>10:15 – 11:45</strong></li>
+                <li><span>3 пара</span><strong>12:15 – 13:45</strong></li>
+                <li><span>4 пара</span><strong>14:00 – 15:30</strong></li>
+                <li><span>5 пара</span><strong>15:40 – 17:10</strong></li>
+                <li><span>6 пара</span><strong>17:20 – 18:50</strong></li>
+              </ul>
+            </div>
+          </article>
+
+          <section class="moodle-block" aria-labelledby="newsHeading">
+            <div class="block-header">
+              <h3 id="newsHeading" class="block-title">Объявления ДОДО ЖГМК</h3>
+            </div>
+            <div class="block-body">
+              <div id="newsList" class="news-list"></div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- Подвал портала СДО ЖГМК -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <p class="footer-org">ОБПОУ «Железногорский горно-металлургический колледж» (ЖГМК)</p>
+        <p class="footer-sub">Курская область, г. Железногорск • Портал ДОДО (do.zhgmk)</p>
+      </div>
+      <div class="footer-right">
+        <p>График учебной практики группы ИСП-24 • 2026 г.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Модальное окно -->
+  <div id="modalOverlay" class="modal-overlay" aria-hidden="true">
+    <div class="modal-window" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 id="modalTitle" class="modal-title">Информация</h3>
+        <button type="button" id="modalCloseBtn" class="modal-close" aria-label="Закрыть окно">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

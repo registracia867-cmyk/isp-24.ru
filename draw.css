@@ -1,0 +1,898 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top left, #171d38 0%, #0b0e1a 60%, #080a12 100%);
+  color: #eef2ff;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Верхняя навигационная панель ПК */
+.pc-navbar {
+  height: 58px;
+  padding: 0 28px;
+  background: rgba(16, 20, 38, 0.92);
+  border-bottom: 1px solid #263056;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.nav-left, .nav-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.nav-brand {
+  color: #818cf8;
+  text-decoration: none;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  font-size: 16px;
+}
+
+.nav-brand:hover {
+  color: #a5b4fc;
+}
+
+.nav-divider {
+  color: #3f4c80;
+}
+
+.nav-title {
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.status-pill {
+  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.status-pill.online {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.status-pill.offline {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.nav-room {
+  background: #1e2647;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* Экраны */
+.screen {
+  display: none;
+  flex: 1;
+  width: 100%;
+  padding: 28px;
+}
+
+.screen.active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card {
+  background: #14192e;
+  border: 1px solid #28335c;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+/* Кнопки и поля ввода */
+input[type="text"] {
+  width: 100%;
+  background: #0c1020;
+  border: 1px solid #334173;
+  border-radius: 10px;
+  color: #ffffff;
+  padding: 12px 14px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+input[type="text"]:focus {
+  border-color: #6366f1;
+}
+
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn.btn-lg {
+  padding: 14px 22px;
+  font-size: 16px;
+}
+
+.btn.primary {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+}
+
+.btn.secondary {
+  background: #232d52;
+  border: 1px solid #344275;
+}
+
+.btn.ghost {
+  background: transparent;
+  border: 1px dashed #47558c;
+  color: #cbd5e1;
+}
+
+.full-width {
+  width: 100%;
+}
+
+/* ЭКРАН 1: Десктопный портал */
+.pc-hero-grid {
+  width: 100%;
+  max-width: 1220px;
+  display: grid;
+  grid-template-columns: 1.25fr 440px;
+  gap: 36px;
+  align-items: center;
+}
+
+.hero-tag {
+  display: inline-block;
+  background: rgba(99, 102, 241, 0.18);
+  color: #a5b4fc;
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  margin-bottom: 16px;
+}
+
+.hero-info-panel h1 {
+  font-size: 38px;
+  line-height: 1.18;
+  margin-bottom: 14px;
+  color: #f8fafc;
+}
+
+.hero-desc {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #94a3b8;
+  margin-bottom: 28px;
+  max-width: 640px;
+}
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.step-box {
+  background: rgba(20, 25, 46, 0.75);
+  border: 1px solid #242e54;
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.step-num {
+  font-size: 13px;
+  font-weight: 800;
+  color: #818cf8;
+  margin-bottom: 8px;
+}
+
+.step-box h3 {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.step-box p {
+  font-size: 13px;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-panel h2 {
+  font-size: 22px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.divider-line {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: #64748b;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.divider-line::before,
+.divider-line::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid #263056;
+}
+
+.divider-line span {
+  padding: 0 12px;
+}
+
+.join-grid {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  gap: 10px;
+}
+
+#room-code-input {
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.offline-box {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.offline-box p {
+  font-size: 12px;
+  color: #fcd34d;
+  line-height: 1.4;
+}
+
+/* ЭКРАН 2: Десктопное лобби */
+.pc-lobby-grid {
+  width: 100%;
+  max-width: 1200px;
+  display: grid;
+  grid-template-columns: 440px 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.room-code-banner {
+  background: #0d1224;
+  border: 1px solid #2a3663;
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.label-muted {
+  font-size: 11px;
+  color: #94a3b8;
+  letter-spacing: 1px;
+  font-weight: 700;
+}
+
+.big-room-code {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 5px;
+  color: #a5b4fc;
+}
+
+.copy-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.section-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.count-badge, .role-badge {
+  background: #20294d;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #a5b4fc;
+}
+
+.pc-player-slots {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pc-player-slots li {
+  background: #0e1326;
+  border: 1px solid #232d54;
+  padding: 12px 16px;
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+}
+
+.pc-player-slots li.empty-slot {
+  border-style: dashed;
+  color: #475569;
+}
+
+.lobby-status-text {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.lobby-settings-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.settings-grid-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.setting-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setting-block > label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.stepper-pc {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.time-readout {
+  background: #0d1224;
+  border: 1px solid #2b3766;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.segmented-control {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #0d1224;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid #2b3766;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  padding: 8px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: #4f46e5;
+  color: #fff;
+}
+
+.custom-add-grid {
+  display: grid;
+  grid-template-columns: 1fr 130px;
+  gap: 10px;
+}
+
+.checkbox-pc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.tags-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 44px;
+  max-height: 110px;
+  overflow-y: auto;
+  background: #0c1020;
+  border: 1px solid #232d54;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.tag {
+  background: #232e59;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tag span {
+  cursor: pointer;
+  color: #f87171;
+  font-weight: 700;
+}
+
+/* ЭКРАН 3: Десктопная студия рисования */
+.workspace-screen.active {
+  flex-direction: column;
+  padding: 16px 28px;
+  gap: 14px;
+}
+
+.draw-header-bar {
+  width: 100%;
+  max-width: 1460px;
+  background: #14192e;
+  border: 1px solid #28335c;
+  border-radius: 12px;
+  padding: 10px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.target-word-banner {
+  font-size: 18px;
+}
+
+.target-word-banner strong {
+  color: #fde047;
+  font-size: 22px;
+  margin-left: 6px;
+}
+
+.timer-display {
+  background: #1e2647;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.draw-studio-grid {
+  width: 100%;
+  max-width: 1460px;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 230px 1fr 250px;
+  gap: 18px;
+  align-items: start;
+}
+
+.studio-sidebar {
+  background: #14192e;
+  border: 1px solid #28335c;
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.studio-sidebar h4 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.tool-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tool-btn {
+  background: #0e1326;
+  border: 1px solid #28335c;
+  color: #e2e8f0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: left;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tool-btn.active {
+  background: #4f46e5;
+  border-color: #6366f1;
+  color: #fff;
+}
+
+.brush-sizes-pc {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.size-btn {
+  background: #0e1326;
+  border: 1px solid #28335c;
+  color: #e2e8f0;
+  padding: 8px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.size-btn.active {
+  background: #4f46e5;
+  border-color: #6366f1;
+}
+
+.dot {
+  display: inline-block;
+  background: #fff;
+  border-radius: 50%;
+}
+
+.canvas-stage {
+  background: #0b0e1a;
+  border: 1px solid #28335c;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#draw-canvas {
+  background: #ffffff;
+  border-radius: 8px;
+  max-width: 100%;
+  height: auto;
+  cursor: crosshair;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.pc-palette {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.color-swatch {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+}
+
+.color-swatch.active {
+  border-color: #ffffff;
+  transform: scale(1.08);
+  box-shadow: 0 0 0 2px #6366f1;
+}
+
+.custom-color-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.studio-submit-box {
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid #263056;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hint-small {
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+/* ЭКРАН 4: Полноэкранная переписка и угадывание */
+.fullscreen-guess.active {
+  padding: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: stretch;
+  height: calc(100vh - 58px);
+}
+
+.guess-topbar {
+  height: 60px;
+  padding: 0 24px;
+  background: #14192e;
+  border-bottom: 1px solid #28335c;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.guess-meta {
+  display: flex;
+  gap: 10px;
+}
+
+.pill {
+  background: #1e2647;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.word-mask-display {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: #38bdf8;
+}
+
+.guess-split-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 440px;
+  min-height: 0;
+}
+
+.artwork-viewer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #0a0d18;
+}
+
+.artwork-viewer img {
+  max-width: 100%;
+  max-height: 100%;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+}
+
+.revealed-overlay {
+  position: absolute;
+  bottom: 32px;
+  background: rgba(16, 185, 129, 0.96);
+  color: #ffffff;
+  padding: 14px 28px;
+  border-radius: 12px;
+  font-size: 20px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.messenger-sidebar {
+  display: flex;
+  flex-direction: column;
+  background: #14192e;
+  border-left: 1px solid #28335c;
+  min-height: 0;
+}
+
+.messenger-header {
+  padding: 14px 18px;
+  font-weight: 600;
+  font-size: 14px;
+  border-bottom: 1px solid #28335c;
+  background: #181f38;
+}
+
+.messenger-feed {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.msg {
+  background: #0d1224;
+  border: 1px solid #212a4d;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.msg.guessed {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: #10b981;
+  color: #6ee7b7;
+  font-weight: 600;
+}
+
+.messenger-compose {
+  padding: 14px;
+  border-top: 1px solid #28335c;
+  background: #101526;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+
+/* ЭКРАН 5: Финал */
+.final-screen {
+  position: relative;
+  overflow: hidden;
+}
+
+#fireworks-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.leaderboard-modal {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 560px;
+  background: rgba(20, 25, 46, 0.92);
+  backdrop-filter: blur(10px);
+}
+
+.trophy-header {
+  font-size: 42px;
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.leaderboard-modal h2 {
+  text-align: center;
+  font-size: 26px;
+}
+
+.subtitle-center {
+  text-align: center;
+  font-size: 13px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.pc-leaderboard {
+  list-style: none;
+  margin: 22px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pc-leaderboard li {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #0d1224;
+  border: 1px solid #263159;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.pc-leaderboard li:nth-child(1) {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.22), #0d1224);
+  border-color: #facc15;
+}
+
+.toast {
+  position: fixed;
+  top: 72px;
+  right: 24px;
+  background: #dc2626;
+  color: #ffffff;
+  padding: 12px 18px;
+  border-radius: 10px;
+  z-index: 999;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.toast.info {
+  background: #2563eb;
+}
+
+.hidden {
+  display: none !important;
+}
