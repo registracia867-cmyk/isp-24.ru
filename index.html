@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Пыльца и Жало — Дуэли насекомых</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261224-rtc1" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Игровое поле луга"></canvas>
+
+    <!-- In-game minimal HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-side hud-left">
+        <div class="hud-portrait p1">
+          <canvas id="hud-p1-icon" width="36" height="32"></canvas>
+        </div>
+        <div class="hud-info">
+          <div class="hud-name-row">
+            <span id="hud-p1-name" class="hud-name">Пчела</span>
+            <span id="hud-p1-hp-text" class="hud-hp-text">100/100</span>
+          </div>
+          <div class="hud-hp-bar">
+            <div id="hud-p1-hp-lag" class="hud-hp-lag p1"></div>
+            <div id="hud-p1-hp-fill" class="hud-hp-fill p1"></div>
+          </div>
+          <div class="hud-meta-row">
+            <div id="hud-p1-pips" class="round-pips p1"></div>
+            <div id="hud-p1-cards" class="card-badges"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-round-pill">
+          <span id="hud-round-label">РАУНД 1</span>
+          <span class="dot">•</span>
+          <span id="hud-arena-name">Ромашковая поляна</span>
+        </div>
+        <div class="hud-actions">
+          <span id="hud-ping" class="hud-ping hidden">-- мс</span>
+          <button id="btn-mute-hud" class="icon-btn" title="Звук (M)" aria-label="Переключить звук"></button>
+          <button id="btn-pause" class="icon-btn" title="Пауза (Esc)" aria-label="Пауза"><svg width="16" height="16" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect fill="#2b1d14" x="2" y="1" width="3" height="10"/><rect fill="#2b1d14" x="7" y="1" width="3" height="10"/></svg></button>
+        </div>
+      </div>
+
+      <div class="hud-side hud-right">
+        <div class="hud-info align-right">
+          <div class="hud-name-row reverse">
+            <span id="hud-p2-name" class="hud-name">Шмель</span>
+            <span id="hud-p2-hp-text" class="hud-hp-text">128/128</span>
+          </div>
+          <div class="hud-hp-bar">
+            <div id="hud-p2-hp-lag" class="hud-hp-lag p2"></div>
+            <div id="hud-p2-hp-fill" class="hud-hp-fill p2"></div>
+          </div>
+          <div class="hud-meta-row reverse">
+            <div id="hud-p2-pips" class="round-pips p2"></div>
+            <div id="hud-p2-cards" class="card-badges"></div>
+          </div>
+        </div>
+        <div class="hud-portrait p2">
+          <canvas id="hud-p2-icon" width="36" height="32"></canvas>
+        </div>
+      </div>
+    </header>
+
+    <!-- Title Screen floating over live meadow attract-mode duel -->
+    <section id="title-screen" class="overlay">
+      <div class="title-top-actions">
+        <button id="btn-mute-title" class="icon-btn lg" title="Звук (M)" aria-label="Переключить звук"></button>
+      </div>
+
+      <div class="title-content">
+        <div class="title-badge">ЛУГОВАЯ ДУЭЛЬ • В СТИЛЕ ROUNDS</div>
+        <h1 class="game-title">ПЫЛЬЦА <span class="title-amp">И</span> ЖАЛО</h1>
+
+        <div class="title-cta-row">
+          <button id="btn-play" class="btn-honey-main">
+            <span>ИГРАТЬ</span>
+            <svg width="20" height="20" viewBox="0 0 12 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M2 1h2v1h2v1h2v1h2v1h1v2h-1v1H8v1H6v1H4v1H2z"/>
+            </svg>
+          </button>
+          <button id="btn-open-online" class="btn-online-main">
+            <span>ОНЛАЙН</span>
+          </button>
+        </div>
+
+        <div class="setup-panel">
+          <div class="setup-row">
+            <div class="pill-group" role="group" aria-label="Режим игры">
+              <button class="pill active" data-mode="1p">1 Игрок vs ИИ</button>
+              <button class="pill" data-mode="2p">2 Игрока</button>
+            </div>
+            <div class="pill-group" id="diff-group" role="group" aria-label="Сложность ИИ">
+              <button class="pill" data-diff="easy">Пыльца</button>
+              <button class="pill active" data-diff="medium">Нектар</button>
+              <button class="pill" data-diff="hard">Рой</button>
+            </div>
+            <div class="pill-group" role="group" aria-label="До скольких побед">
+              <button class="pill" data-rounds="3">До 3</button>
+              <button class="pill active" data-rounds="5">До 5</button>
+              <button class="pill" data-rounds="7">До 7</button>
+            </div>
+          </div>
+
+          <div class="roster-grid">
+            <div class="roster-block">
+              <div class="roster-label p1">Игрок 1</div>
+              <div id="roster-p1" class="char-strip"></div>
+              <div id="trait-p1" class="char-trait"></div>
+            </div>
+            <div class="roster-vs">VS</div>
+            <div class="roster-block">
+              <div class="roster-label p2" id="roster-p2-label">Соперник (ИИ)</div>
+              <div id="roster-p2" class="char-strip"></div>
+              <div id="trait-p2" class="char-trait"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="controls-hint" class="controls-strip"></div>
+      </div>
+    </section>
+
+    <!-- Card Draft Screen -->
+    <section id="draft-screen" class="overlay overlay-blur hidden">
+      <div class="draft-wrap">
+        <div id="draft-header" class="draft-header p1">
+          <canvas id="draft-char-icon" width="38" height="34"></canvas>
+          <div>
+            <div id="draft-subtitle" class="draft-subtitle">ПРОИГРАВШИЙ ВЫБИРАЕТ УСИЛЕНИЕ</div>
+            <h2 id="draft-title" class="draft-title">Пчела выбирает карту</h2>
+          </div>
+        </div>
+        <div id="draft-cards" class="draft-cards"></div>
+        <div class="draft-footer">
+          <span id="draft-hint" class="draft-hint">Нажмите на карту или клавиши 1–4</span>
+          <button id="btn-bot-continue" class="btn-honey-sm hidden">В СЛЕДУЮЩИЙ РАУНД</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pause-screen" class="overlay overlay-blur hidden">
+      <div class="modal-card">
+        <h2 class="modal-title">Пауза</h2>
+        <div class="modal-controls" id="pause-controls"></div>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-honey-main sm">ПРОДОЛЖИТЬ</button>
+          <button id="btn-restart" class="btn-soft">ЗАНОВО</button>
+          <button id="btn-pause-menu" class="btn-soft">В МЕНЮ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Online Cross-City P2P Lobby -->
+    <section id="online-screen" class="overlay overlay-blur hidden">
+      <div class="modal-card online-card">
+        <div class="online-top-row">
+          <h2 class="modal-title">Сетевая дуэль</h2>
+          <span id="online-ping-badge" class="hud-ping hidden">-- мс</span>
+        </div>
+        <p class="online-sub">Прямой WebRTC P2P (UDP, мин. пинг) · резерв Firebase Realtime Database</p>
+
+        <div id="online-entry" class="online-entry">
+          <div class="online-box">
+            <div class="online-box-title">Создать комнату</div>
+            <button id="btn-host-create" class="btn-honey-main sm">СОЗДАТЬ</button>
+            <div id="host-code-wrap" class="code-wrap hidden">
+              <div id="host-room-code" class="room-code-big">-----</div>
+              <div class="code-btns">
+                <button id="btn-copy-code" class="btn-soft sm">КОПИРОВАТЬ КОД</button>
+                <button id="btn-copy-link" class="btn-soft sm">ССЫЛКА</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="online-divider">ИЛИ</div>
+
+          <div class="online-box">
+            <div class="online-box-title">Войти по коду</div>
+            <input id="input-room-code" class="room-input" type="text" maxlength="6" placeholder="BEE42" autocomplete="off" spellcheck="false" />
+            <button id="btn-join-room" class="btn-online-main sm">ВОЙТИ</button>
+          </div>
+        </div>
+
+        <div id="online-lobby" class="online-lobby hidden">
+          <div class="lobby-players">
+            <div class="lobby-slot p1">
+              <canvas id="lobby-p1-icon" width="38" height="34"></canvas>
+              <div id="lobby-p1-tag" class="lobby-tag p1">ХОСТ (И1)</div>
+              <div id="lobby-p1-name" class="lobby-char-name">Пчела</div>
+            </div>
+            <div class="roster-vs">VS</div>
+            <div class="lobby-slot p2">
+              <canvas id="lobby-p2-icon" width="38" height="34"></canvas>
+              <div id="lobby-p2-tag" class="lobby-tag p2">ГОСТЬ (И2)</div>
+              <div id="lobby-p2-name" class="lobby-char-name">Шмель</div>
+            </div>
+          </div>
+          <div class="lobby-pick-label">Ваш персонаж:</div>
+          <div id="lobby-char-strip" class="char-strip"></div>
+          <div id="lobby-host-opts" class="setup-row">
+            <div class="pill-group" role="group" aria-label="Раунды онлайн">
+              <button class="pill" data-orounds="3">До 3</button>
+              <button class="pill active" data-orounds="5">До 5</button>
+              <button class="pill" data-orounds="7">До 7</button>
+            </div>
+          </div>
+          <button id="btn-online-start" class="btn-honey-main sm">НАЧАТЬ МАТЧ</button>
+        </div>
+
+        <div id="online-status" class="online-status">Выберите «Создать» или введите код друга</div>
+
+        <div class="modal-actions">
+          <button id="btn-online-back" class="btn-soft sm">НАЗАД</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Touch Controls for Phones / Tablets -->
+    <div id="touch-controls" class="touch-controls hidden" aria-label="Сенсорное управление">
+      <div class="touch-group left">
+        <button class="touch-btn" data-touch="left" aria-label="Влево">◀</button>
+        <button class="touch-btn" data-touch="right" aria-label="Вправо">▶</button>
+      </div>
+      <div class="touch-group right">
+        <button class="touch-btn" data-touch="reload" aria-label="Перезарядка">↻</button>
+        <button class="touch-btn shield" data-touch="block" aria-label="Блок">◈</button>
+        <button class="touch-btn jump" data-touch="up" aria-label="Прыжок">▲</button>
+        <button class="touch-btn fire" data-touch="shoot" aria-label="Выстрел">●</button>
+      </div>
+    </div>
+
+    <!-- Victory / Match End Overlay -->
+    <section id="victory-screen" class="overlay overlay-blur hidden">
+      <div class="modal-card victory-card">
+        <div class="victory-crown"><canvas id="victory-crown-icon" width="18" height="12"></canvas></div>
+        <div class="victory-portrait">
+          <canvas id="victory-char-icon" width="44" height="38"></canvas>
+        </div>
+        <h2 id="victory-title" class="modal-title">Пчела победила!</h2>
+        <div id="victory-score" class="victory-score">5 : 2</div>
+        <div class="victory-decks">
+          <div class="vdeck">
+            <div class="vdeck-label p1" id="vdeck-p1-label">И1</div>
+            <div id="vdeck-p1-cards" class="vdeck-cards"></div>
+          </div>
+          <div class="vdeck">
+            <div class="vdeck-label p2" id="vdeck-p2-label">ИИ</div>
+            <div id="vdeck-p2-cards" class="vdeck-cards"></div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-rematch" class="btn-honey-main sm">РЕВАНШ</button>
+          <button id="btn-change-chars" class="btn-soft">ПЕРСОНАЖИ</button>
+          <button id="btn-victory-menu" class="btn-soft">В МЕНЮ</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Firebase Realtime Database SDK (Compat v10) for reliable cross-city multiplayer -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="src/firebase-config.js?v=20261224-rtc1"></script>
+
+  <!-- Classic scripts so index.html works seamlessly via double-click file:// AND HTTP -->
+  <script src="src/data.js?v=20261224-rtc1"></script>
+  <script src="src/physics.js?v=20261224-rtc1"></script>
+  <script src="src/audio.js?v=20261224-rtc1"></script>
+  <script src="src/art.js?v=20261224-rtc1"></script>
+  <script src="src/net.js?v=20261224-rtc1"></script>
+  <script src="src/engine.js?v=20261224-rtc1"></script>
+  <script src="src/main.js?v=20261224-rtc1"></script>
+</body>
+</html>
